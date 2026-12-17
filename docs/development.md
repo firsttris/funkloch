@@ -52,7 +52,7 @@ bun run test                         # unit, database, API and contract tests
 bun run build
 bun run e2e                          # Playwright against the demo and a server with login
 MQTT_TEST_URL=mqtt://localhost:1883 bun run test:integration   # needs a broker
-mkdocs build --strict                # when docs/ or mkdocs.yml changed
+zensical build --strict              # when docs/ or mkdocs.yml changed (pip install -r requirements-docs.txt)
 ```
 
 | Layer | Where | What |

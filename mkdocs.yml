@@ -1,5 +1,11 @@
+# Documentation as a website: https://firsttris.github.io/funkloch/
+# The source is docs/, built with Zensical (.github/workflows/docs.yml), the successor of MkDocs
+# Material; it reads this file as it is (https://zensical.org/docs/setup/basics/).
+# Locally: pip install -r requirements-docs.txt && zensical serve
 site_name: Funkloch
-site_description: Signal history for Zigbee2MQTT and Thread devices, self-hosted
+site_description: >-
+  Funkloch records the signal quality of every Zigbee2MQTT, Thread and Matter device over time:
+  which devices get worse, which drop out and how they are connected. Self-hosted, read-only.
 site_url: https://firsttris.github.io/funkloch/
 repo_url: https://github.com/firsttris/funkloch
 repo_name: firsttris/funkloch
@@ -8,46 +14,9 @@ copyright: AGPL-3.0 · © Tristan Teufel and contributors
 # installation.html instead of installation/, as the README links them
 use_directory_urls: false
 
-theme:
-  name: material
-  language: en
-  icon:
-    logo: material/access-point
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: black
-      accent: indigo
-      toggle:
-        icon: material/weather-night
-        name: Dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: black
-      accent: indigo
-      toggle:
-        icon: material/weather-sunny
-        name: Light mode
-  features:
-    - navigation.sections
-    - navigation.top
-    - content.code.copy
-    - search.highlight
-
-markdown_extensions:
-  - admonition
-  - attr_list
-  - tables
-  - toc:
-      permalink: true
-  - pymdownx.highlight
-  - pymdownx.superfences
-  - pymdownx.details
-  - pymdownx.tabbed:
-      alternate_style: true
-
 nav:
-  - Overview: index.md
+  - Start: index.md
+  - Overview: overview.md
   - Installation: installation.md
   - Networks:
       - Zigbee2MQTT: zigbee2mqtt.md
@@ -60,3 +29,69 @@ nav:
   - Development:
       - Development: development.md
       - Recording fixtures: recording.md
+
+theme:
+  name: material
+  # Preview picture when a link is shared, structured data on the home page (overrides/main.html)
+  custom_dir: overrides
+  language: en
+  logo: assets/favicon.svg
+  favicon: assets/favicon.svg
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    # Follows the system setting, switchable as in the app
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - content.tabs.link
+
+extra_css:
+  - assets/stylesheets/extra.css
+  - assets/stylesheets/startseite.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/firsttris/funkloch
+      name: Source on GitHub
+    - icon: fontawesome/brands/docker
+      link: https://hub.docker.com/r/tristanteu/funkloch
+      name: Image on Docker Hub

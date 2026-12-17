@@ -1,0 +1,40 @@
+/* Colors of the app (src/styles.css --primary): near-black header and buttons, indigo for links */
+:root {
+  --md-primary-fg-color: #18181b;
+  --md-primary-fg-color--light: #52525b;
+  --md-primary-fg-color--dark: #09090b;
+  --md-accent-fg-color: #4f46e5;
+  --md-accent-fg-color--transparent: rgba(79, 70, 229, 0.1);
+  --md-typeset-a-color: #4f46e5;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #18181b;
+  --md-primary-fg-color--light: #a5b4fc;
+  --md-accent-fg-color: #a5b4fc;
+  --md-accent-fg-color--transparent: rgba(165, 180, 252, 0.15);
+  --md-typeset-a-color: #a5b4fc;
+}
+/* Pictures: rounded corners, never wider than the text */
+.md-typeset img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+/* Dark: a black shadow disappears on the dark ground, so a thin light edge and a soft glow */
+[data-md-color-scheme="slate"] .md-typeset img {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.16),
+    0 0 20px 1px rgb(255 255 255 / 0.08);
+}
+/* Dark: the app turns its primary color light (src/styles.css .dark --primary), the main button
+   follows, and the dark logo gets a light edge so it does not vanish in the dark header */
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+  background-color: #fafafa;
+  border-color: #fafafa;
+  color: #18181b;
+}
+[data-md-color-scheme="slate"] .md-header__button.md-logo img {
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
+}
