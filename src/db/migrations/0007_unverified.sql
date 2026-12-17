@@ -1,0 +1,1 @@
+ALTER TABLE `devices` ADD `unverified_since` integer;

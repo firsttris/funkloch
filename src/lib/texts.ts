@@ -29,6 +29,7 @@ export type EventLike = {
 const TITLES: Record<string, (inputs: object, options?: Options) => string> = {
   offline: m.event_offline,
   online: m.event_online,
+  unverified: m.event_unverified,
   device_added: m.event_device_added,
   device_removed: m.event_device_removed,
   address_changed: m.event_address_changed,
@@ -66,6 +67,8 @@ export const eventDetail = (event: EventLike, locale?: Locale) => {
       return d.reason === 'reported'
         ? m.event_offline_reported({}, o)
         : m.event_offline_silent({}, o)
+    case 'unverified':
+      return m.event_unverified_detail({}, o)
     case 'signal_weak':
       return m.event_signal_weak_detail(
         { value: text(d.value), threshold: text(d.threshold), minutes: text(d.minutes) },

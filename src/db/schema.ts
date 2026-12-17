@@ -43,6 +43,11 @@ export const devices = sqliteTable(
     typicalInterval: integer('typical_interval'),
     firstSeen: integer('first_seen').notNull(),
     lastSeen: integer('last_seen'),
+    /**
+     * Since when the device could not be checked: its parent did not answer the diagnostics and
+     * nothing else was heard from it. Null when it was checked.
+     */
+    unverifiedSince: integer('unverified_since'),
     removedAt: integer('removed_at'),
   },
   (t) => [

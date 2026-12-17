@@ -140,7 +140,7 @@ export const availabilityOf = (db: Db, deviceId: number, from: number, to: numbe
     .where(and(offline, gte(events.ts, from), lt(events.ts, to)))
     .orderBy(asc(events.ts))
     .all()
-    .map((e) => ({ ts: e.ts, online: e.type === 'online' }))
+    .map((e) => ({ ts: e.ts, online: e.type !== 'offline' }))
   return { onlineAtStart: before?.type !== 'offline', changes }
 }
 

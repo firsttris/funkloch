@@ -37,6 +37,12 @@ describe('decide', () => {
     expect(decide(event('signal_recovered', MINUTE), rules, sent, now)).toBe('send')
   })
 
+  test('an outage that turns out unverified only follows a sent offline message', () => {
+    expect(decide(event('unverified', MINUTE, true), rules, none, now)).toBe('skip')
+    const sent = { ...none, offlineSent: new Set([7]) }
+    expect(decide(event('unverified', MINUTE, true), rules, sent, now)).toBe('send')
+  })
+
   test('transmit errors back to normal only follow a sent warning', () => {
     expect(decide(event('tx_errors_high', MINUTE), rules, none, now)).toBe('send')
     expect(decide(event('tx_errors_normal', MINUTE), rules, none, now)).toBe('skip')

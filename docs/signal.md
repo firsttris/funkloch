@@ -49,6 +49,13 @@ A device is **offline** when
 A device without a known interval is judged by the report only. Coordinators, border routers and
 access points are never marked offline from silence; their state comes from the bridge.
 
+Silence only counts when Funkloch could listen. A Thread child is heard through its parent's child
+table; when that router does not answer the network diagnostic, its children are **unverified**:
+their status shows as *unknown*, the device page says why, and they make no offline event and no
+outage card. A child that was offline already gets the event *Status unknown*, which ends the
+outage. They are judged again once they are heard or the router answers. See
+[Thread](thread.md#routers-that-do-not-answer).
+
 ## Recurring patterns
 
 Once a day (3 a.m.) Funkloch looks at the last 7 days by hour. A device that is weak at the same
