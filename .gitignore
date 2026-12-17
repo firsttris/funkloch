@@ -15,3 +15,4 @@ coverage/
 .env
 /site/
 **/project.inlang/cache/
+/.cache/
