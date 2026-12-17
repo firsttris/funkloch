@@ -11,7 +11,8 @@
       "!src/routeTree.gen.ts",
       "!src/paraglide",
       "!src/db/migrations/meta",
-      "!tests/fixtures/recordings"
+      "!tests/fixtures/recordings",
+      "!overrides"
     ]
   },
   "formatter": {
