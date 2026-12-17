@@ -72,6 +72,14 @@ describe('OTBR poll, REST API under /api', () => {
     expect(lists[1]?.devices.find((d) => d.role === 'border_router')?.vendor).toBeNull()
   })
 
+  test('the EUI-64 a router names in its diagnostic is added to its device', async () => {
+    const { poll, take, of } = setup()
+    await poll.cycle()
+    const lists = of(take(), 'devices')
+    const router = lists.at(-1)?.devices.find((d) => d.address === '2a55d952bc7b4008')
+    expect(router?.hardwareAddress).toBe('9035eafffef3e09c')
+  })
+
   test('each router answers its MAC counters, read as transmit counters', async () => {
     const { poll, take, of } = setup()
     await poll.cycle()

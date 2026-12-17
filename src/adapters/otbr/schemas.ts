@@ -15,6 +15,12 @@ export const deviceItemSchema = z.looseObject({
   type: z.string(),
   attributes: z.looseObject({
     extAddress: hex16.optional(),
+    /**
+     * The EUI-64, which outlives a change of the extended address. openapi.yaml shows it, but
+     * src/rest/json.cpp DeviceInfo2Json leaves it out (commented out as of 2026-12), and children
+     * carry zeros (network_diag_handler.cpp GetChildren); read when it is there.
+     */
+    eui: z.string().optional(),
     rloc16: z.string().optional(),
     role: z.string().optional(),
     hostname: z.string().optional(),
@@ -69,6 +75,8 @@ export const networkDiagnosticSchema = z.looseObject({
     created: z.string().optional(),
     extAddress: hex16,
     rloc16: z.string().optional(),
+    /** EUI-64 TLV 23 (src/rest/json.cpp, KEY_EUI) */
+    eui: z.string().optional(),
     routerNeighbors: z.array(linkEntrySchema).optional(),
     children: z.array(linkEntrySchema).optional(),
     macCounters: macCountersSchema.optional(),

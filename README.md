@@ -131,6 +131,9 @@ Reverse proxy, backups, password reset and every variable: [installation guide](
 - **Messages per hour**, **parent changes**, **connections** and the device's **events**.
 - **Names**: Thread routers named after the model their diagnostics report, and a name of your own
   set right on the device's page.
+- **New addresses**: a Thread device that comes back under a new extended address keeps its history
+  and name when the border router reports its EUI-64; otherwise merge the old entry into the new one
+  (or remove it) under Settings → Device names.
 - **Transmit errors** of Thread routers from their MAC counters: how often the channel was busy,
   per hour over 7 days, with a warning from 5 % a day.
 

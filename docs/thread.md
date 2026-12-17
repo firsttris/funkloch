@@ -13,7 +13,7 @@ Images with the `/api` resources (ot-br-posix from 2024 on) give the most:
 |---|---|---|
 | 15 min | `updateDeviceCollectionTask`, then `GET /api/devices` | the devices: extended address, role and host name from SRP (the list carries no vendor or model) |
 | 15 min | `GET /node/dataset/active` | the channel (only the channel is read, never the keys) |
-| 5 min | `getNetworkDiagnosticTask` to each router (`routerNeighbors`, `children`, `macCounters`, `vendorName`, `vendorModel`, `threadStackVersion`) | one reading per device: RSSI and link margin as its parent or best neighbor hears it; each router's transmit counters and maker |
+| 5 min | `getNetworkDiagnosticTask` to each router (`eui`, `routerNeighbors`, `children`, `macCounters`, `vendorName`, `vendorModel`, `threadStackVersion`) | one reading per device: RSSI and link margin as its parent or best neighbor hears it; each router's EUI-64, transmit counters and maker |
 | 1 h | the same diagnostics | the mesh for the network map |
 | 6 h | `getEnergyScanTask` to the border router | energy per channel 11–26 for the 2.4 GHz card |
 
@@ -70,6 +70,24 @@ stays. End devices are never asked, so they keep their address.
 
 Give a device a name of its own with the pencil next to its name on its page, or for all devices
 under **Settings → Device names**; Funkloch keeps it across restarts and re-joins.
+
+## A new extended address
+
+Funkloch knows a Thread device by its extended address. A device gets a new one when it is
+commissioned again, and some firmware updates change it too; the border router then lists a new
+device, and the old entry would stay silent and offline for good. The EUI-64 does not change, so
+Funkloch keeps it with the device where the border router names it: from each router's network
+diagnostic (`eui`), and from `/api/devices` where an image includes it (`eui` in `openapi.yaml`;
+ot-br-posix's `src/rest/json.cpp` leaves it out as of 2026-12, and it carries zeros for children,
+which never answer a diagnostic themselves). A device that shows up under a new address with a
+known EUI-64 takes over the old entry: history, own name and events go on under the new address,
+and the event list shows *New network address* with both addresses.
+
+Sleepy end devices usually come without an EUI-64. For them, **Settings → Device names** has two
+buttons for the old entry: **Merge into …** moves its readings, hourly values, events, links and own
+name to the entry the device has now (where both have a value for the same moment, the new entry's
+stays) and deletes the old one; **Remove** hides it until the border router lists the address again.
+Both ask once more before they act.
 
 ## Score
 

@@ -31,6 +31,7 @@ const TITLES: Record<string, (inputs: object, options?: Options) => string> = {
   online: m.event_online,
   device_added: m.event_device_added,
   device_removed: m.event_device_removed,
+  address_changed: m.event_address_changed,
   bridge_online: m.event_bridge_online,
   bridge_offline: m.event_bridge_offline,
   channel_busy: m.event_channel_busy,
@@ -75,6 +76,7 @@ export const eventDetail = (event: EventLike, locale?: Locale) => {
     case 'trend_down':
       return m.event_trend_down_detail({ change: text(d.change).replace('-', '−') }, o)
     case 'parent_changed':
+    case 'address_changed':
       return m.event_change_detail({ from: text(d.from), to: text(d.to) }, o)
     case 'role_changed':
       return m.event_change_detail(

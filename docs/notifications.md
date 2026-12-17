@@ -11,7 +11,7 @@ of the range and says so when there are more; the CSV has them all.
 | Offline | **offline** (reported or silent), **back online** |
 | Signal | **below threshold** (median below *weak* for 30 minutes, back above it 5 points higher), **falling trend**, **recurring pattern**, **many transmit errors** (a Thread router fails 5 % of its frames over 24 hours, back to normal below 3 %) |
 | Topology | **parent changed**, **role changed** (e.g. a Thread router became a child) |
-| Network | **joined**, **removed**, **bridge offline** and **back** (Zigbee2MQTT, the border router or matterjs-server), **channel noisy** (an energy scan finds a network's own channel above −76 dBm) |
+| Network | **joined**, **removed**, **new network address** (a Thread device found again by its EUI-64), **bridge offline** and **back** (Zigbee2MQTT, the border router or matterjs-server), **channel noisy** (an energy scan finds a network's own channel above −76 dBm) |
 
 ## Rules
 
@@ -25,7 +25,7 @@ Under **Events → Notifications** each kind can be switched on or off:
 | Recurring pattern | on | |
 | Transmit errors | on | *back to normal* only follows a sent *many transmit errors* |
 | Parent or role change | off | frequent in a healthy mesh |
-| Network | on | joined, removed, bridge, noisy channel |
+| Network | on | joined, removed, new address, bridge, noisy channel |
 
 The same event of the same device is sent at most once an hour. Events older than 6 hours are not
 sent any more, so a restart or a newly set up channel does not flood you. Every event shows

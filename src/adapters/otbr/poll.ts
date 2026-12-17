@@ -19,6 +19,7 @@ import {
 } from './schemas'
 import {
   countersFromDiagnostics,
+  euisFromDiagnostics,
   fromDiagnostics,
   fromEnergyScan,
   fromLegacyDiagnostics,
@@ -79,6 +80,8 @@ export const createOtbrPoll = (deps: PollDeps) => {
   /** The newest device collection, named again when a diagnostic names a device's maker */
   let collection: DeviceItem[] = []
   const vendors = new Map<string, VendorInfo>()
+  /** EUI-64 by extended address, from the routers' diagnostics */
+  const euis = new Map<string, string>()
   let selfAddress: string | null = null
   const last: Record<Part, number | null> = {
     devices: null,
@@ -111,19 +114,25 @@ export const createOtbrPoll = (deps: PollDeps) => {
 
   const emitCollection = (ts: number) =>
     emitDevices(
-      collection.map((item) =>
-        toDeviceInfo(item, vendors.get((item.attributes.extAddress ?? item.id).toLowerCase())),
-      ),
+      collection.map((item) => {
+        const address = (item.attributes.extAddress ?? item.id).toLowerCase()
+        return toDeviceInfo(item, vendors.get(address), euis.get(address))
+      }),
       ts,
     )
 
-  /** Keeps what the diagnostics say about the makers; true when it changed */
-  const learnVendors = (diagnostics: readonly NetworkDiagnostic[]) => {
+  /** Keeps what the diagnostics say about the makers and EUI-64s; true when it changed */
+  const learnFromDiagnostics = (diagnostics: readonly NetworkDiagnostic[]) => {
     let changed = false
     for (const [address, info] of vendorsFromDiagnostics(diagnostics)) {
       const before = vendors.get(address)
       if (before?.vendor === info.vendor && before?.model === info.model) continue
       vendors.set(address, info)
+      changed = true
+    }
+    for (const [address, eui] of euisFromDiagnostics(diagnostics)) {
+      if (euis.get(address) === eui) continue
+      euis.set(address, eui)
       changed = true
     }
     return changed
@@ -199,6 +208,7 @@ export const createOtbrPoll = (deps: PollDeps) => {
           types: [
             'extAddress',
             'rloc16',
+            'eui',
             'routerNeighbors',
             'children',
             'macCounters',
@@ -216,7 +226,7 @@ export const createOtbrPoll = (deps: PollDeps) => {
       (item): item is NetworkDiagnostic => item.type !== 'energyScanReport',
     )
     if (diagnostics.length === 0) return ok
-    if (learnVendors(diagnostics)) emitCollection(ts)
+    if (learnFromDiagnostics(diagnostics)) emitCollection(ts)
     const roots = new Set(known.filter((d) => d.role === 'border_router').map((d) => d.address))
     const { measurements, links } = fromDiagnostics(diagnostics, now(), roots)
     for (const measurement of measurements) emit({ kind: 'measurement', measurement })

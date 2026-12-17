@@ -5,6 +5,7 @@ import { diffDevices } from '~/core/devices'
 import { parentChangesBetween } from '~/core/events'
 import type { DeviceInfo, Measurement, PowerSource, Role, Topology, TxCounters } from '~/core/types'
 import type { Db } from './client'
+import { adoptHardwareMatches } from './merge'
 import {
   counters,
   devices,
@@ -43,6 +44,7 @@ const toInfo = (row: typeof devices.$inferSelect): DeviceInfo => ({
   vendor: row.vendor,
   power: row.power as PowerSource,
   networkAddress: row.networkAddress,
+  hardwareAddress: row.hardwareAddress,
 })
 
 const infoColumns = (d: DeviceInfo) => ({
@@ -52,12 +54,16 @@ const infoColumns = (d: DeviceInfo) => ({
   vendor: d.vendor,
   power: d.power,
   networkAddress: d.networkAddress,
+  // Unknown is no news: a list without it keeps the one known
+  ...(d.hardwareAddress ? { hardwareAddress: d.hardwareAddress } : {}),
 })
 
 /**
  * Applies a full device list of one protocol: new devices are inserted (or come back from
  * removed), changed ones updated, missing ones marked removed. The very first list of a protocol
- * makes no "new device" events, otherwise the first start would report every device as new.
+ * makes no "new device" events, otherwise the first start would report every device as new. A
+ * device whose hardware address an entry under another address has takes that entry over
+ * (db/merge.ts), so its history goes on.
  */
 export const applyDevices = (
   db: Db,
@@ -68,6 +74,16 @@ export const applyDevices = (
   complete = true,
 ) =>
   db.transaction((tx) => {
+    for (const change of adoptHardwareMatches(tx, protocol, incoming)) {
+      addEvent(tx, {
+        ts,
+        kind: 'network',
+        type: 'address_changed',
+        protocol,
+        deviceId: change.id,
+        details: { from: change.from, to: change.to },
+      })
+    }
     const known = tx
       .select()
       .from(devices)

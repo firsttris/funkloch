@@ -6,6 +6,7 @@ import { getCookie } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { PROTOCOLS } from '~/adapters/registry'
 import { passwordProblem, SESSION_COOKIE } from '~/core/auth'
+import { mergeDevices, removeDevice } from '~/db/merge'
 import { activeDevices } from '~/db/queries'
 import { setCustomName } from '~/db/store'
 import { deleteOtherSessions, setAdminPassword, verifyAdminPassword } from '../auth'
@@ -43,6 +44,7 @@ export const getSettingsPage = createServerFn({ method: 'GET' }).handler(() => {
       customName: d.customName,
       address: d.address,
       role: d.role,
+      lastSeen: d.lastSeen,
     })),
   }
 })
@@ -50,6 +52,21 @@ export const getSettingsPage = createServerFn({ method: 'GET' }).handler(() => {
 export const renameDevice = createServerFn({ method: 'POST' })
   .validator(z.object({ id: z.number().int().positive(), name: z.string().max(100) }))
   .handler(({ data }) => ({ ok: setCustomName(getRuntime().db, data.id, data.name) }))
+
+const deviceId = z.number().int().positive()
+
+/** Hides a device that is gone for good, e.g. the old entry of a re-commissioned Thread device */
+export const hideDevice = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: deviceId }))
+  .handler(({ data }) => ({ ok: removeDevice(getRuntime().db, data.id, Date.now()) }))
+
+/** Moves the history of an old entry to the device's current one, of the same protocol */
+export const mergeDevice = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: deviceId, into: deviceId }))
+  .handler(({ data }) => {
+    const { db } = getRuntime()
+    return { ok: db.transaction((tx) => mergeDevices(tx, data.id, data.into)) }
+  })
 
 export const changePassword = createServerFn({ method: 'POST' })
   .validator(
