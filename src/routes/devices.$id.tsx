@@ -111,9 +111,7 @@ function DevicePage() {
   const from = data.now - { '24h': 1, '7d': 7, '30d': 30 }[data.range] * 86_400_000
   const below = data.current && data.weakRaw !== null && data.current.raw < data.weakRaw
   const markers = data.events
-    .filter(
-      (e) => e.ts >= from && (e.type === 'offline' || e.type === 'online' || e.kind === 'topology'),
-    )
+    .filter((e) => e.ts >= from && (e.kind === 'offline' || e.kind === 'topology'))
     .map((e) => ({ ts: e.ts, label: eventTitle(e) }))
 
   return (
@@ -151,6 +149,11 @@ function DevicePage() {
                   })}
             </Badge>
           </div>
+          {device.unverifiedSince !== null ? (
+            <p role="note" className="m-0 max-w-3xl text-[13px] text-foreground-muted">
+              {m.detail_unverified({ since: dateTime(device.unverifiedSince) })}
+            </p>
+          ) : null}
         </div>
 
         <Card>

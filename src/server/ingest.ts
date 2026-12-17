@@ -13,6 +13,7 @@ import {
   storeReportedAvailability,
   storeTopology,
 } from '~/db/store'
+import { storeUnanswered } from '~/db/unverified'
 import type { Log } from './log'
 
 export const FLUSH_INTERVAL = 1000
@@ -89,6 +90,10 @@ export const createIngest = (db: Db, log: Log, clock: () => number = Date.now) =
         )
       case 'counters':
         return guarded('counters', () => storeCounters(db, observation.counters))
+      case 'unanswered':
+        return guarded('unanswered parents', () =>
+          storeUnanswered(db, observation.protocol, observation.parents, observation.ts),
+        )
       case 'channel':
         return guarded('channel', () =>
           storeNetworkChannel(db, observation.protocol, observation.channel),

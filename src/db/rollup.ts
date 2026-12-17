@@ -18,7 +18,7 @@ const availabilityChanges = (db: Db, from: number, to: number): Change[] =>
     .orderBy(asc(events.ts))
     .all()
     .flatMap((e) =>
-      e.deviceId === null ? [] : [{ deviceId: e.deviceId, ts: e.ts, online: e.type === 'online' }],
+      e.deviceId === null ? [] : [{ deviceId: e.deviceId, ts: e.ts, online: e.type !== 'offline' }],
     )
 
 /** Whether each device was online at `ts`, from its last offline/online event before it. */
@@ -28,7 +28,7 @@ const onlineAt = (db: Db, ts: number): Map<number, boolean> => {
     join (select device_id, max(ts) ts from events where kind = 'offline' and ts < ${ts} group by device_id) last
       on last.device_id = e.device_id and last.ts = e.ts
     where e.kind = 'offline'`)
-  return new Map(rows.map((r) => [r.device_id, r.type === 'online']))
+  return new Map(rows.map((r) => [r.device_id, r.type !== 'offline']))
 }
 
 /** Rolls up one complete hour for every device that had samples or was offline in it. */

@@ -30,6 +30,7 @@ type RuleKey = keyof Settings['rules']
 const RULE: Record<string, RuleKey> = {
   offline: 'offline',
   online: 'offline',
+  unverified: 'offline',
   signal_weak: 'signal',
   signal_recovered: 'signal',
   trend_down: 'trend',
@@ -71,7 +72,7 @@ export const decide = (
     if (now - event.ts < offlineWait) return 'wait'
   }
   if (
-    event.type === 'online' &&
+    (event.type === 'online' || event.type === 'unverified') &&
     (event.deviceId === null || !history.offlineSent.has(event.deviceId))
   )
     return 'skip'

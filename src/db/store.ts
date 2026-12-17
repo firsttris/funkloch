@@ -238,6 +238,8 @@ export const storeBatch = (
             ? {}
             : { lastSeen: sql`max(coalesce(${devices.lastSeen}, 0), ${s.ts})` }),
           ...(s.battery === null ? {} : { battery: s.battery }),
+          // Heard: whatever its parent says, the device is checked
+          ...(s.ts === null ? {} : { unverifiedSince: null }),
         })
         .where(and(eq(devices.protocol, s.protocol), eq(devices.address, s.address)))
         .run()

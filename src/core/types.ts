@@ -123,6 +123,12 @@ export type Observation =
   | { kind: 'topology'; topology: Topology }
   | { kind: 'counters'; counters: TxCounters }
   | { kind: 'bridge'; protocol: ProtocolId; ts: number; online: boolean }
+  /**
+   * The parents asked for their children in one run that did not answer (Thread routers that time
+   * out on the network diagnostic). Their children were not checked, so their silence says
+   * nothing; an empty list says every parent answered.
+   */
+  | { kind: 'unanswered'; protocol: ProtocolId; ts: number; parents: string[] }
   /** Energy per 2.4 GHz channel (11–26) in dBm, from an energy scan */
   | {
       kind: 'channels'

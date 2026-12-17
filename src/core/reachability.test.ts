@@ -62,6 +62,21 @@ describe('reachability', () => {
     })
   })
 
+  test('silence of a device that could not be checked is no outage', () => {
+    const lastSeen = now - 5 * HOUR
+    expect(
+      reachability({ reported: null, lastSeen, interval: MINUTE, now, unverified: true }),
+    ).toEqual({ online: true, reason: 'unverified' })
+    // within its limit, or reported offline, it is judged as always
+    expect(
+      reachability({ reported: null, lastSeen: now, interval: MINUTE, now, unverified: true })
+        .reason,
+    ).toBe('seen')
+    expect(
+      reachability({ reported: false, lastSeen, interval: MINUTE, now, unverified: true }).reason,
+    ).toBe('reported')
+  })
+
   test('without history only the report counts', () => {
     const lastSeen = now - 48 * HOUR
     expect(reachability({ reported: null, lastSeen, interval: null, now }).online).toBe(true)

@@ -193,6 +193,21 @@ export const createOtbrPoll = (deps: PollDeps) => {
   }
 
   /**
+   * A router that did not answer (its task timed out or failed) sent no child table, so the border
+   * router's collection and the measurements miss its children, though they may work fine
+   * (issue #28: a router answering every `meshdiag childtable` with ResponseTimeout).
+   */
+  const emitUnanswered = (
+    routers: readonly DeviceInfo[],
+    diagnostics: readonly NetworkDiagnostic[],
+    ts: number,
+  ) => {
+    const answered = new Set(diagnostics.map((d) => d.attributes.extAddress.toLowerCase()))
+    const parents = routers.map((r) => r.address).filter((address) => !answered.has(address))
+    emit({ kind: 'unanswered', protocol: PROTOCOL, ts, parents })
+  }
+
+  /**
    * Neighbor and child tables, MAC counters and makers of all routers: the measurements, the
    * counters, the names, and the topology when due
    */
@@ -225,13 +240,18 @@ export const createOtbrPoll = (deps: PollDeps) => {
     const diagnostics = result.value.filter(
       (item): item is NetworkDiagnostic => item.type !== 'energyScanReport',
     )
-    if (diagnostics.length === 0) return ok
+    if (diagnostics.length === 0) {
+      emitUnanswered(routers, diagnostics, ts)
+      return ok
+    }
     if (learnFromDiagnostics(diagnostics)) emitCollection(ts)
     const roots = new Set(known.filter((d) => d.role === 'border_router').map((d) => d.address))
     const { measurements, links } = fromDiagnostics(diagnostics, now(), roots)
     for (const measurement of measurements) emit({ kind: 'measurement', measurement })
     for (const counters of countersFromDiagnostics(diagnostics, now()))
       emit({ kind: 'counters', counters })
+    // After the measurements, so a device heard in this run counts as checked
+    emitUnanswered(routers, diagnostics, ts)
     if (topologyDue(ts)) emitTopology(links, ts)
     return ok
   }

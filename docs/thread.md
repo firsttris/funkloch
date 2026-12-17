@@ -107,3 +107,19 @@ on the router's page and reports it from 5 % over 24 hours: see
 A Thread device that does not answer drops out of the border router's collection. Funkloch does
 not take that as *removed*: the device turns offline through its silence, and comes back when it
 answers again.
+
+## Routers that do not answer
+
+A sleepy end device never answers a diagnostic itself; the border router and Funkloch learn of it
+from its parent router's child table. Some routers answer every request for it with a timeout
+(`ot-ctl meshdiag childtable 0xb800` gives *Error 28: ResponseTimeout*, `otbr-agent` logs
+`network_diag_handler.cpp … Process - timeout`), while the traffic through them works. Their
+children then drop out of `/api/devices` and get no readings, although they work fine.
+
+Funkloch notes each router whose `getNetworkDiagnosticTask` ends without an answer (failed,
+stopped or timed out). A device whose parent in the newest topology of the last 7 days is such a
+router, and that was not heard in the same run, is *unverified*: it is not turned offline by its
+silence, its status shows as *unknown* and its page says that its parent router does not answer the
+network diagnostics. When the router answers again (without the device in its table) or the device
+is heard, it is judged as usual. The REST API offers no other sign of life for a sleepy end device:
+SRP registrations are not part of it.

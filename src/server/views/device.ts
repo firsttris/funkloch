@@ -170,6 +170,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
       battery: device.battery,
       lastSeen: device.lastSeen,
       online: device.online,
+      unverifiedSince: device.unverifiedSince,
     },
     status: deviceStatus(device.online, score, settings.thresholds),
     trend: trend(medians, now),

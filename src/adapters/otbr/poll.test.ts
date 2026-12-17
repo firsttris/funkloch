@@ -3,7 +3,7 @@ import type { Observation } from '~/core/types'
 import { HOUR, MINUTE } from '~/core/types'
 import { createOtbrClient } from './client'
 import { createFakeOtbr } from './fake'
-import { createOtbrPoll } from './poll'
+import { createOtbrPoll, INTERVALS } from './poll'
 
 const setup = (variant: 'api' | 'legacy' = 'api') => {
   const otbr = createFakeOtbr(variant)
@@ -78,6 +78,25 @@ describe('OTBR poll, REST API under /api', () => {
     const lists = of(take(), 'devices')
     const router = lists.at(-1)?.devices.find((d) => d.address === '2a55d952bc7b4008')
     expect(router?.hardwareAddress).toBe('9035eafffef3e09c')
+  })
+
+  test('a router that does not answer is named, so the silence of its children says nothing', async () => {
+    const { otbr, poll, take, of, advance } = setup()
+    await poll.cycle()
+    expect(of(take(), 'unanswered')).toEqual([
+      { kind: 'unanswered', protocol: 'thread', ts: expect.any(Number), parents: [] },
+    ])
+    otbr.failDestinations.add('2a55d952bc7b4008')
+    advance(INTERVALS.diagnostics)
+    await poll.cycle()
+    const out = take()
+    expect(of(out, 'unanswered').map((o) => o.parents)).toEqual([['2a55d952bc7b4008']])
+    // its children were not measured; the unanswered list comes after the measurements
+    expect(of(out, 'measurement').map((m) => m.measurement.address)).not.toContain(
+      'f2f307043724e8d0',
+    )
+    const kinds = out.map((o) => o.kind)
+    expect(kinds.indexOf('unanswered')).toBeGreaterThan(kinds.lastIndexOf('measurement'))
   })
 
   test('each router answers its MAC counters, read as transmit counters', async () => {

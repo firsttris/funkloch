@@ -20,6 +20,8 @@ export type FakeOtbr = {
   fail: Map<string, number>
   /** Tasks of these types end as "failed" */
   failTasks: Set<string>
+  /** Tasks to these destinations end as "failed", like a router that does not answer */
+  failDestinations: Set<string>
 }
 
 const JSON_API = 'application/vnd.api+json'
@@ -102,6 +104,7 @@ export const createFakeOtbr = (variant: 'api' | 'legacy' = 'api'): FakeOtbr => {
   const requests: string[] = []
   const fail = new Map<string, number>()
   const failTasks = new Set<string>()
+  const failDestinations = new Set<string>()
 
   const resultOf = (task: Item) => {
     if (task.type === 'getNetworkDiagnosticTask') {
@@ -157,7 +160,10 @@ export const createFakeOtbr = (variant: 'api' | 'legacy' = 'api'): FakeOtbr => {
           typeof task.attributes.destination === 'string' &&
           task.attributes.destination.length === 16 &&
           !deviceIds.has(task.attributes.destination)
-        const failed = failTasks.has(task.type) || unknown
+        const failed =
+          failTasks.has(task.type) ||
+          failDestinations.has(String(task.attributes.destination)) ||
+          unknown
         const result = failed ? undefined : resultOf(task)
         const item = {
           id,
@@ -192,5 +198,6 @@ export const createFakeOtbr = (variant: 'api' | 'legacy' = 'api'): FakeOtbr => {
     requests,
     fail,
     failTasks,
+    failDestinations,
   }
 }
