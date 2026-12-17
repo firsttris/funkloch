@@ -40,6 +40,7 @@ const RULE: Record<string, RuleKey> = {
   role_changed: 'topology',
   device_added: 'network',
   device_removed: 'network',
+  address_changed: 'network',
   bridge_offline: 'network',
   bridge_online: 'network',
   channel_busy: 'network',

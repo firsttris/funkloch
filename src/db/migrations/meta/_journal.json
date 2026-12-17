@@ -43,6 +43,13 @@
       "when": 1791962605041,
       "tag": "0005_tx_counters",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797500949755,
+      "tag": "0006_hardware_address",
+      "breakpoints": true
     }
   ]
 }

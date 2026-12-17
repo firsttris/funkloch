@@ -42,6 +42,7 @@
         "created": "2023-11-23T18:30:23Z",
         "extAddress": "2a55d952bc7b4008",
         "rloc16": "0x5000",
+        "eui": "9035eafffef3e09c",
         "routerNeighbors": [
           {
             "rloc16": "0xf000",

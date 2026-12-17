@@ -9,7 +9,9 @@ const sameInfo = (a: DeviceInfo, b: DeviceInfo) =>
   a.model === b.model &&
   a.vendor === b.vendor &&
   a.power === b.power &&
-  a.networkAddress === b.networkAddress
+  a.networkAddress === b.networkAddress &&
+  // An adapter that does not know the hardware address leaves the known one alone
+  (!b.hardwareAddress || a.hardwareAddress === b.hardwareAddress)
 
 /** Compares a full device list from an adapter with the devices already known for its protocol. */
 export const diffDevices = (
@@ -54,9 +56,11 @@ const FIELDS: readonly DeviceField[] = [
   'vendor',
   'power',
   'networkAddress',
+  'hardwareAddress',
 ]
 
-const knows = (value: DeviceInfo[DeviceField]) => value !== null && value !== 'unknown'
+const knows = (value: DeviceInfo[DeviceField]) =>
+  value !== null && value !== undefined && value !== 'unknown'
 
 /**
  * A device as several adapters describe it, field by field: the value of an adapter that prefers

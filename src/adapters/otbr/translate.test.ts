@@ -10,8 +10,10 @@ import {
   networkDiagnosticSchema,
 } from './schemas'
 import {
+  cleanEui,
   cleanVendor,
   countersFromDiagnostics,
+  euisFromDiagnostics,
   fromDiagnostics,
   fromEnergyScan,
   fromLegacyDiagnostics,
@@ -141,6 +143,36 @@ describe('names and makers', () => {
   test('makers from the diagnostics; the empty default of OpenThread counts as none', () => {
     expect(vendorsFromDiagnostics(diagnostics)).toEqual(
       new Map([['2a55d952bc7b4008', { vendor: 'Eve Systems', model: 'Eve Thermo' }]]),
+    )
+  })
+})
+
+describe('EUI-64', () => {
+  test('16 hex digits in lower case; the zeros the border router writes for children are none', () => {
+    expect(cleanEui('9035EAFFFEF3E09C')).toBe('9035eafffef3e09c')
+    expect(cleanEui('0000000000000000')).toBeNull()
+    expect(cleanEui('ffffffffffffffff')).toBeNull()
+    expect(cleanEui('9035eaff')).toBeNull()
+    expect(cleanEui(undefined)).toBeNull()
+  })
+
+  test('from the diagnostics, and from the collection where it carries one', () => {
+    expect(euisFromDiagnostics(diagnostics)).toEqual(
+      new Map([['2a55d952bc7b4008', '9035eafffef3e09c']]),
+    )
+    const item = deviceItemSchema.parse({
+      id: 'f2f307043724e8d0',
+      type: 'threadDevice',
+      attributes: { extAddress: 'f2f307043724e8d0', eui: 'A0B1C2D3E4F50617', role: 'child' },
+    })
+    expect(toDeviceInfo(item).hardwareAddress).toBe('a0b1c2d3e4f50617')
+    expect(toDeviceInfo(item, undefined, 'ffeeddccbbaa9988').hardwareAddress).toBe(
+      'a0b1c2d3e4f50617',
+    )
+    const bare = deviceItemSchema.parse({ ...item, attributes: { role: 'child' } })
+    expect(toDeviceInfo(bare).hardwareAddress).toBeNull()
+    expect(toDeviceInfo(bare, undefined, 'ffeeddccbbaa9988').hardwareAddress).toBe(
+      'ffeeddccbbaa9988',
     )
   })
 })

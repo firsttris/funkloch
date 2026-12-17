@@ -28,6 +28,13 @@ export type DeviceInfo = {
   power: PowerSource
   /** Short network address, if the protocol has one */
   networkAddress: string | null
+  /**
+   * The factory-assigned address where it differs from `address` and outlives it, e.g. Thread's
+   * EUI-64: the extended address changes on a re-commission, the EUI-64 does not. A device that
+   * shows up under a new address with the same hardware address is the same device. Left out or
+   * null when the adapter does not know it, which never clears a known one.
+   */
+  hardwareAddress?: string | null
 }
 
 /** The fields of a device that an adapter describes */

@@ -26,6 +26,8 @@ export const devices = sqliteTable(
     vendor: text('vendor'),
     power: text('power').notNull().default('unknown'),
     networkAddress: text('network_address'),
+    /** Factory address that outlives `address` (Thread's EUI-64), null when unknown */
+    hardwareAddress: text('hardware_address'),
     battery: real('battery'),
     /** What the protocol last reported: 1 online, 0 offline, null not reported */
     reportedOnline: integer('reported_online', { mode: 'boolean' }),
@@ -43,7 +45,10 @@ export const devices = sqliteTable(
     lastSeen: integer('last_seen'),
     removedAt: integer('removed_at'),
   },
-  (t) => [uniqueIndex('devices_protocol_address').on(t.protocol, t.address)],
+  (t) => [
+    uniqueIndex('devices_protocol_address').on(t.protocol, t.address),
+    index('devices_protocol_hardware').on(t.protocol, t.hardwareAddress),
+  ],
 )
 
 export const samples = sqliteTable(

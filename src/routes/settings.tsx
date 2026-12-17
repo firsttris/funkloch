@@ -2,15 +2,14 @@ import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@ta
 import { createFileRoute } from '@tanstack/react-router'
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
 import { AppHeader } from '~/components/app-header'
-import { roleLabel } from '~/components/labels'
+import { DeviceNames } from '~/components/device-names'
 import { Card, CardHint, CardTitle } from '~/components/ui/card'
-import { Button, inputClass, TextField } from '~/components/ui/field'
+import { Button, TextField } from '~/components/ui/field'
 import type { Settings } from '~/core/settings'
-import type { Role } from '~/core/types'
 import { cn } from '~/lib/cn'
 import { ago, number } from '~/lib/format'
 import { m } from '~/paraglide/messages.js'
-import { changePassword, getSettingsPage, renameDevice } from '~/server/fn/admin'
+import { changePassword, getSettingsPage } from '~/server/fn/admin'
 import { updateSettings } from '~/server/fn/settings'
 
 const settingsPageQuery = queryOptions({
@@ -235,88 +234,11 @@ function SettingsPage() {
         </div>
 
         <Section title={m.settings_names()} hint={m.settings_names_hint()}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-[13px]">
-              <thead>
-                <tr className="text-left text-xs text-foreground-subtle">
-                  <th scope="col" className="py-2 font-medium">
-                    {m.col_device()}
-                  </th>
-                  <th scope="col" className="py-2 font-medium">
-                    {m.col_protocol()}
-                  </th>
-                  <th scope="col" className="py-2 font-medium">
-                    {m.detail_address()}
-                  </th>
-                  <th scope="col" className="py-2 font-medium">
-                    {m.settings_names()}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.devices.map((device) => (
-                  <NameRow key={device.id} device={device} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <p className="m-0 text-xs text-foreground-subtle">{m.settings_names_hint_merge()}</p>
+          <DeviceNames devices={data.devices} now={data.now} />
         </Section>
       </main>
     </div>
-  )
-}
-
-type Device = Awaited<ReturnType<typeof getSettingsPage>>['devices'][number]
-
-const NameRow = ({ device }: { device: Device }) => {
-  const queryClient = useQueryClient()
-  const [name, setName] = useState(device.customName ?? '')
-  const rename = useMutation({
-    mutationFn: () => renameDevice({ data: { id: device.id, name } }),
-    onSuccess: () => {
-      for (const key of ['settings-page', 'overview', 'device', 'network', 'heatmap', 'events']) {
-        queryClient.invalidateQueries({ queryKey: [key] })
-      }
-    },
-  })
-  const changed = name.trim() !== (device.customName ?? '')
-  return (
-    <tr className="border-t border-border-subtle">
-      <td className="py-2 pr-3">
-        <span className="font-medium">{device.name}</span>
-        <span className="block text-xs text-foreground-subtle">
-          {roleLabel(device.role as Role)}
-        </span>
-      </td>
-      <td className="py-2 pr-3">{device.protocolLabel}</td>
-      <td className="py-2 pr-3 font-mono text-xs">{device.address}</td>
-      <td className="py-2">
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            rename.mutate()
-          }}
-        >
-          <input
-            aria-label={m.settings_name_for({ name: device.name })}
-            value={name}
-            maxLength={100}
-            placeholder={device.name}
-            onChange={(event) => setName(event.target.value)}
-            className={cn(inputClass, 'w-full max-w-64')}
-          />
-          <Button type="submit" disabled={!changed || rename.isPending}>
-            {m.settings_save()}
-          </Button>
-          {rename.isSuccess && !changed ? (
-            <span role="status" className="text-xs text-good">
-              {m.settings_name_saved()}
-            </span>
-          ) : null}
-        </form>
-      </td>
-    </tr>
   )
 }
 

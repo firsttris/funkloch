@@ -98,10 +98,33 @@ export const vendorsFromDiagnostics = (diagnostics: readonly NetworkDiagnostic[]
   )
 
 /**
+ * An EUI-64 as 16 lower-case hex digits; null for anything else and for the all-zero (or all-one)
+ * value the border router writes where it does not know it (network_diag_handler.cpp GetChildren)
+ */
+export const cleanEui = (value: string | undefined) => {
+  const eui = value?.trim().toLowerCase() ?? ''
+  return /^[0-9a-f]{16}$/.test(eui) && !/^(0{16}|f{16})$/.test(eui) ? eui : null
+}
+
+/** The EUI-64 of every device whose network diagnostic carries one */
+export const euisFromDiagnostics = (diagnostics: readonly NetworkDiagnostic[]) =>
+  new Map<string, string>(
+    diagnostics.flatMap((d) => {
+      const eui = cleanEui(d.attributes.eui)
+      return eui ? [[d.attributes.extAddress.toLowerCase(), eui] as const] : []
+    }),
+  )
+
+/**
  * A device of the collection. The collection carries no vendor or model (src/rest/json.cpp
  * DeviceInfo2Json); they come from the device's own network diagnostic, where there is one.
  */
-export const toDeviceInfo = (item: DeviceItem, vendor: VendorInfo = NO_VENDOR): DeviceInfo => {
+export const toDeviceInfo = (
+  item: DeviceItem,
+  vendor: VendorInfo = NO_VENDOR,
+  /** The EUI-64 from the device's own network diagnostic, where the collection has none */
+  eui: string | null = null,
+): DeviceInfo => {
   const address = (item.attributes.extAddress ?? item.id).toLowerCase()
   const role = roleOf(item)
   return {
@@ -113,6 +136,7 @@ export const toDeviceInfo = (item: DeviceItem, vendor: VendorInfo = NO_VENDOR): 
     vendor: vendor.vendor,
     power: role === 'sleepy_end_device' ? 'battery' : role === 'unknown' ? 'unknown' : 'mains',
     networkAddress: item.attributes.rloc16 ?? null,
+    hardwareAddress: cleanEui(item.attributes.eui) ?? eui,
   }
 }
 
