@@ -56,6 +56,14 @@ from the last map before the outage. As soon as the first of them is due, the ot
 router are reported with it, even if their own wait is not over. Three or more devices that come
 back within the same minute are one message as well.
 
+### Weekly report
+
+One message every Monday at 8 (time zone of the server, `TZ`): what is offline or weak now, the
+outages of the week and the device with the most, the three devices that lost and gained the most
+signal against the week before, in points, and low batteries. Off by default. When the server was off
+at that time, or no channel took it, it goes out later that Monday. Muted and ignored devices are
+left out. Its JSON has the type `weekly_report` and the numbers under `report`.
+
 ### Rules for a single device
 
 The page of a device has rules of its own:

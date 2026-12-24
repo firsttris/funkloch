@@ -144,6 +144,11 @@ export const NotificationSettings = () => {
           checked={rules.network.enabled}
           onChange={(e) => setRules({ network: { enabled: e.target.checked } })}
         />
+        <Checkbox
+          label={m.rule_weekly()}
+          checked={draft.report.enabled}
+          onChange={(e) => setDraft((d) => ({ ...d, report: { enabled: e.target.checked } }))}
+        />
       </Card>
 
       <Card className="flex flex-col gap-3 px-[18px] py-4">

@@ -36,6 +36,8 @@ export const settingsSchema = z
       transmit: rule({}),
       battery: rule({ percent: z.number().int().min(1).max(50) }),
     }),
+    /** One message every Monday morning with what deserves a look */
+    report: z.object({ enabled: z.boolean() }),
     /** Language of the notifications */
     language: z.enum(['de', 'en']),
     /** Address of this Funkloch, for links in notifications; empty: no links */
@@ -68,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
     transmit: { enabled: true },
     battery: { enabled: true, percent: 15 },
   },
+  report: { enabled: false },
   language: 'en',
   publicUrl: '',
   channels: {

@@ -22,6 +22,7 @@ import { createLog, type Log } from './log'
 import type { MqttPublisher } from './notify/channels'
 import { createMqttPublisher } from './notify/mqtt'
 import { runNotifications } from './notify/notifier'
+import { runWeeklyReport } from './notify/weekly'
 import { defaultsFrom, loadSettings } from './settings'
 import type { ViewContext } from './views/context'
 
@@ -94,8 +95,11 @@ export const startRuntime = (config: Config): Runtime => {
   const notify = (now: number) => {
     if (notifying) return
     notifying = true
-    runNotifications(db, now, settings(), mqttOut?.publish ?? null, log)
+    const publish = mqttOut?.publish ?? null
+    runNotifications(db, now, settings(), publish, log)
       .catch((error) => log.error({ err: error }, 'notifications failed'))
+      .then(() => runWeeklyReport(db, now, settings(), publish, log))
+      .catch((error) => log.error({ err: error }, 'weekly report failed'))
       .finally(() => {
         notifying = false
       })
