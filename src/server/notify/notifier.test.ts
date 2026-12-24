@@ -208,6 +208,30 @@ describe('runNotifications', () => {
     expect(deliveries(db)).toEqual([{ type: 'signal_weak', delivery: 'sent' }])
   })
 
+  test('a recovery waits for its message that is still being retried', async () => {
+    const { db, deviceId } = setup()
+    failWebhook = true
+    const onlyHook = withChannels()
+    onlyHook.channels.ntfy.topic = ''
+    const signal = (ts: number, type: string) =>
+      addEvent(db, { ts, kind: 'signal', type, protocol: 'zigbee', deviceId })
+    signal(T0, 'signal_weak')
+    signal(T0 + 1, 'tx_errors_high')
+    await runNotifications(db, T0 + MINUTE, onlyHook, null)
+    signal(T0 + 30 * MINUTE, 'signal_recovered')
+    signal(T0 + 30 * MINUTE, 'tx_errors_normal')
+    await runNotifications(db, T0 + 31 * MINUTE, onlyHook, null)
+    failWebhook = false
+    await runNotifications(db, T0 + 60 * MINUTE, onlyHook, null)
+    // Without the recoveries the user would be left with alarms that are long over
+    expect(received.map((r) => JSON.parse(r.body).type)).toEqual([
+      'signal_weak',
+      'tx_errors_high',
+      'signal_recovered',
+      'tx_errors_normal',
+    ])
+  })
+
   test('a run ends after three failures in a row, the rest stays pending', async () => {
     const { db } = setup()
     failWebhook = true
