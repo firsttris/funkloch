@@ -20,13 +20,14 @@ const decodePath = (pathname: string) => {
   }
 }
 
+/** The file and its one name below the client folder: "/assets//a.js" is "/assets/a.js" */
 const staticFile = async (pathname: string) => {
   const decoded = decodePath(pathname)
   if (decoded === null) return null
   const path = normalize(join(clientDir, decoded))
   if (!path.startsWith(clientDir) || pathname === '/') return null
   const file = Bun.file(path)
-  return (await file.exists()) ? file : null
+  return (await file.exists()) ? { file, name: path.slice(clientDir.length) } : null
 }
 
 const port = Number(process.env.PORT ?? 8090)
@@ -36,16 +37,17 @@ const server = Bun.serve({
   idleTimeout: 0, // the SSE stream stays open
   async fetch(request, connection) {
     const { pathname } = new URL(request.url)
-    const file = await staticFile(pathname)
-    if (file) {
-      const immutable = pathname.startsWith('/assets/')
+    const found = await staticFile(pathname)
+    if (found) {
+      const { file, name } = found
+      const immutable = name.startsWith('/assets/')
       const response = new Response(file, {
         headers: {
           'content-type': file.type,
           ...(immutable ? { 'cache-control': 'public, max-age=31536000, immutable' } : {}),
         },
       })
-      return app.compress(request, response, immutable ? pathname : undefined)
+      return app.compress(request, response, immutable ? name : undefined)
     }
     const response = await app.fetch(request, connection.requestIP(request)?.address ?? null)
     return app.compress(request, response)
