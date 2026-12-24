@@ -134,6 +134,8 @@ function DevicePage() {
             name={device.name}
             customName={device.customName}
             networkName={device.networkName}
+            room={device.room}
+            rooms={data.rooms}
           />
           <div className="flex flex-wrap items-center gap-2">
             {protocol ? <ProtocolBadge protocol={device.protocol} label={protocol.label} /> : null}
@@ -149,6 +151,7 @@ function DevicePage() {
                     trend: trendLabel(data.trend),
                   })}
             </Badge>
+            {device.room ? <Badge>{device.room}</Badge> : null}
             {device.rules.mode !== 'normal' ? (
               <Badge>{device.rules.mode === 'muted' ? m.badge_muted() : m.badge_ignored()}</Badge>
             ) : null}

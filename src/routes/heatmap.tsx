@@ -4,9 +4,11 @@ import { z } from 'zod'
 import { AppHeader } from '~/components/app-header'
 import { HeatRow } from '~/components/heat-row'
 import { protocolStyle } from '~/components/protocol-style'
+import { RoomFilter } from '~/components/room-field'
 import { Card, CardHeader, CardHint, CardTitle } from '~/components/ui/card'
 import { ChipFilter } from '~/components/ui/chip-filter'
 import { Segmented } from '~/components/ui/segmented'
+import { inRoom, roomsOf } from '~/core/device-list'
 import { cn } from '~/lib/cn'
 import { dateFormat, duration } from '~/lib/format'
 import { m } from '~/paraglide/messages.js'
@@ -18,6 +20,8 @@ const searchSchema = z.object({
     .catch(7)
     .default(7),
   protocol: z.string().max(40).catch('all').default('all'),
+  /** A room, or NO_ROOM; empty: all */
+  room: z.string().catch('').default(''),
 })
 
 type Search = z.infer<typeof searchSchema>
@@ -31,7 +35,7 @@ const heatmapQuery = (days: Search['days']) =>
 
 export const Route = createFileRoute('/heatmap')({
   validateSearch: searchSchema,
-  search: { middlewares: [stripSearchParams({ days: 7, protocol: 'all' })] },
+  search: { middlewares: [stripSearchParams({ days: 7, protocol: 'all', room: '' })] },
   loaderDeps: ({ search }) => ({ days: search.days }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(heatmapQuery(deps.days)),
   head: () => ({ meta: [{ title: `${m.heatmap_title()} · Funkloch` }] }),
@@ -81,8 +85,9 @@ function HeatmapPage() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/heatmap' })
   const { data } = useSuspenseQuery(heatmapQuery(search.days))
-  const rows =
-    search.protocol === 'all' ? data.rows : data.rows.filter((r) => r.protocol === search.protocol)
+  const rows = data.rows.filter(
+    (r) => (search.protocol === 'all' || r.protocol === search.protocol) && inRoom(r, search.room),
+  )
   const dayFormat = dateFormat({ weekday: 'short', day: '2-digit', month: '2-digit' })
   const step = data.days === 7 ? 1 : 5
   const cells = data.days * 24
@@ -159,21 +164,28 @@ function HeatmapPage() {
               <CardHint>{m.heatmap_hint()}</CardHint>
             </div>
             {data.protocols.length > 1 ? (
-              <ChipFilter
-                label={m.filter_label()}
-                value={search.protocol}
-                options={[
-                  { value: 'all', label: m.filter_all({ count: data.rows.length }) },
-                  ...data.protocols.map((p) => ({
-                    value: p.id,
-                    label: m.filter_protocol({
-                      label: p.label,
-                      count: data.rows.filter((r) => r.protocol === p.id).length,
-                    }),
-                  })),
-                ]}
-                onChange={(protocol) => navigate({ search: (prev) => ({ ...prev, protocol }) })}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <RoomFilter
+                  rooms={roomsOf(data.rows)}
+                  value={search.room}
+                  onChange={(room) => navigate({ search: (prev) => ({ ...prev, room }) })}
+                />
+                <ChipFilter
+                  label={m.filter_label()}
+                  value={search.protocol}
+                  options={[
+                    { value: 'all', label: m.filter_all({ count: data.rows.length }) },
+                    ...data.protocols.map((p) => ({
+                      value: p.id,
+                      label: m.filter_protocol({
+                        label: p.label,
+                        count: data.rows.filter((r) => r.protocol === p.id).length,
+                      }),
+                    })),
+                  ]}
+                  onChange={(protocol) => navigate({ search: (prev) => ({ ...prev, protocol }) })}
+                />
+              </div>
             ) : null}
           </CardHeader>
           <div className="overflow-x-auto">

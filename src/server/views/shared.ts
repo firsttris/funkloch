@@ -74,6 +74,7 @@ export const deviceRows = (db: Db, now: number, rangeHours: number, thresholds: 
       lastSeen: d.lastSeen,
       battery: d.battery,
       rules: rulesOf(d.rules),
+      room: d.room,
     })),
     recentScores: recentScores(db, now - HOUR),
     hourly: hourlyMedians(db, now - Math.max(rangeHours * HOUR, 3 * DAY), now),

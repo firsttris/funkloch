@@ -12,6 +12,7 @@ import {
   rawChart,
   usesRawSamples,
 } from '~/core/detail'
+import { roomsOf } from '~/core/device-list'
 import { rulesOf, thresholdsFor } from '~/core/device-rules'
 import { deviceStatus } from '~/core/devices'
 import { hourlySeries } from '~/core/rollup'
@@ -27,6 +28,7 @@ import {
 } from '~/core/tx-errors'
 import { DAY, HOUR, type Role } from '~/core/types'
 import {
+  activeDevices,
   availabilityOf,
   countersOf,
   deviceById,
@@ -172,7 +174,10 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
       online: device.online,
       unverifiedSince: device.unverifiedSince,
       rules: rulesOf(device.rules),
+      room: device.room,
     },
+    /** Every room in use, to pick from */
+    rooms: roomsOf(activeDevices(db)),
     /** What holds for a device without rules of its own */
     general: {
       weak: settings.thresholds.weak,

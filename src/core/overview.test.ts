@@ -16,6 +16,7 @@ const device = (id: number, name: string, protocol = 'zigbee', online = true): O
   online,
   battery: null,
   rules: rulesOf(null),
+  room: null,
   lastSeen: now,
 })
 const flat = (value: number, hours = 72) =>

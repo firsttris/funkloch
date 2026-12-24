@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { matches, nextSort, parseSort, sortRows } from './device-list'
+import { inRoom, matches, NO_ROOM, nextSort, parseSort, roomsOf, sortRows } from './device-list'
 import { rulesOf } from './device-rules'
 import type { OverviewRow } from './overview'
 
@@ -15,6 +15,7 @@ const row = (name: string, more: Partial<OverviewRow> = {}): OverviewRow => ({
   lastSeen: 0,
   battery: null,
   rules: rulesOf(null),
+  room: null,
   status: 'good',
   score: 80,
   spark: [],
@@ -66,5 +67,29 @@ describe('matches', () => {
     expect(matches(row('Türsensor Garage'), 'a1b201')).toBe(true)
     expect(matches(row('Türsensor Garage'), 'garage ikea')).toBe(false)
     expect(matches(row('Türsensor Garage'), ' ')).toBe(true)
+  })
+})
+
+describe('rooms', () => {
+  const rows = [
+    row('a', { room: 'Keller' }),
+    row('b'),
+    row('c', { room: 'Bad' }),
+    row('d', { room: 'Keller' }),
+  ]
+
+  test('each room in use once, by name', () => {
+    expect(roomsOf(rows)).toEqual(['Bad', 'Keller'])
+  })
+
+  test('a room, no room, or any', () => {
+    const chosen = (room: string) => names(rows.filter((r) => inRoom(r, room)))
+    expect(chosen('Keller')).toEqual(['a', 'd'])
+    expect(chosen(NO_ROOM)).toEqual(['b'])
+    expect(chosen('')).toHaveLength(4)
+  })
+
+  test('the search finds the room', () => {
+    expect(matches(row('Steckdose', { room: 'Keller' }), 'keller')).toBe(true)
   })
 })

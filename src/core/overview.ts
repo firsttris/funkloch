@@ -19,6 +19,7 @@ export type OverviewDevice = {
   /** Percent, null without a battery or a report */
   battery: number | null
   rules: DeviceRules
+  room: string | null
 }
 
 export type OverviewInput = {

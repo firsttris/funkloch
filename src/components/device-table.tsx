@@ -67,7 +67,9 @@ const useColumns = (
                 <Silenced mode={c.row.original.rules.mode} />
               </Link>
               <span className="truncate text-xs text-foreground-subtle">
-                {modelText(c.row.original.vendor, c.row.original.model)}
+                {[c.row.original.room, modelText(c.row.original.vendor, c.row.original.model)]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
             </div>
           ),

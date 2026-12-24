@@ -45,9 +45,22 @@ export const sortRows = <T extends OverviewRow>(rows: readonly T[], sort: Sort |
   })
 }
 
-/** Every word is somewhere in the name, the maker, the model, the address or the parent */
+type InRoom = { room: string | null }
+
+/** Every room in use, by name */
+export const roomsOf = (rows: readonly InRoom[]) =>
+  [...new Set(rows.flatMap((r) => (r.room ? [r.room] : [])))].sort((a, b) => a.localeCompare(b))
+
+/** The filter value for devices without a room; no room can be called that, names are trimmed */
+export const NO_ROOM = ' none'
+
+/** Whether a device is in the chosen room; empty: any */
+export const inRoom = (row: InRoom, room: string) =>
+  room === '' || (room === NO_ROOM ? row.room === null : row.room === room)
+
+/** Every word is somewhere in the name, the room, the maker, the model, the address or the parent */
 export const matches = (row: OverviewRow, query: string) => {
-  const text = [row.name, row.vendor, row.model, row.address, row.via]
+  const text = [row.name, row.room, row.vendor, row.model, row.address, row.via]
     .filter(Boolean)
     .join(' ')
     .toLocaleLowerCase()

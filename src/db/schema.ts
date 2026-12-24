@@ -22,6 +22,8 @@ export const devices = sqliteTable(
     address: text('address').notNull(),
     name: text('name').notNull(),
     customName: text('custom_name'),
+    /** Room or floor, as the user calls it */
+    room: text('room'),
     /** What the user set for this device alone (core/device-rules.ts); null: nothing */
     rules: text('rules', { mode: 'json' }).$type<DeviceRules>(),
     role: text('role').notNull().default('unknown'),

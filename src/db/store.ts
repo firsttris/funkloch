@@ -383,13 +383,17 @@ export const setDeviceRules = (db: Db, deviceId: number, rules: DeviceRules) =>
     .returning({ id: devices.id })
     .get() !== undefined
 
-/** A name of the user's own, e.g. for Thread devices that only have an address; empty clears it */
-export const setCustomName = (db: Db, deviceId: number, name: string) => {
-  const trimmed = name.trim()
+/**
+ * A name of the user's own, e.g. for Thread devices that only have an address, and the room; empty
+ * clears it, undefined leaves it as it is
+ */
+export const nameDevice = (db: Db, deviceId: number, names: { name?: string; room?: string }) => {
+  const orNull = (text: string | undefined) =>
+    text === undefined ? undefined : text.trim() || null
   return (
     db
       .update(devices)
-      .set({ customName: trimmed === '' ? null : trimmed })
+      .set({ customName: orNull(names.name), room: orNull(names.room) })
       .where(eq(devices.id, deviceId))
       .returning({ id: devices.id })
       .get() !== undefined

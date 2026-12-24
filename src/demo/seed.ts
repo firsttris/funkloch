@@ -19,6 +19,7 @@ import {
   addEvent,
   applyDevices,
   ensureDevice,
+  nameDevice,
   storeBatch,
   storeCounters,
   storeTopology,
@@ -45,6 +46,15 @@ export const seedDemo = (db: Db, now: number) => {
   const start = now - HISTORY_DAYS * DAY
   for (const protocol of DEMO_PROTOCOLS)
     applyDevices(db, protocol, demoDeviceInfos(protocol), start)
+  const ids = new Map(
+    db
+      .select()
+      .from(devices)
+      .all()
+      .map((d) => [d.address, d.id]),
+  )
+  for (const { address, room } of DEMO_DEVICES)
+    if (room) nameDevice(db, ids.get(address) ?? 0, { room })
 
   DEMO_DEVICES.forEach((device, i) => {
     storeBatch(db, history(device, now, i + 1), [])

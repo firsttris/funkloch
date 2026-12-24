@@ -7,11 +7,12 @@ import { BottleneckHint } from '~/components/bottleneck-hint'
 import { ChannelCard } from '~/components/channel-card'
 import { DeviceTable, type Row } from '~/components/device-table'
 import { KpiCard } from '~/components/kpi-card'
+import { RoomFilter } from '~/components/room-field'
 import { Card, CardHeader, CardTitle } from '~/components/ui/card'
 import { ChipFilter } from '~/components/ui/chip-filter'
 import { SearchField } from '~/components/ui/search-field'
 import { Segmented } from '~/components/ui/segmented'
-import { matches, nextSort, parseSort, sortRows } from '~/core/device-list'
+import { inRoom, matches, nextSort, parseSort, roomsOf, sortRows } from '~/core/device-list'
 import { duration } from '~/lib/format'
 import { m } from '~/paraglide/messages.js'
 import { getOverview } from '~/server/fn/pages'
@@ -21,6 +22,8 @@ const searchSchema = z.object({
   protocol: z.string().catch('all').default('all'),
   /** Text the list is searched for */
   q: z.string().catch('').default(''),
+  /** A room, or NO_ROOM; empty: all */
+  room: z.string().catch('').default(''),
   /** Column the list is ordered by, "-" in front for descending; empty: worst first */
   sort: z.string().catch('').default(''),
 })
@@ -37,7 +40,9 @@ const overviewQuery = (range: Range) =>
 export const Route = createFileRoute('/')({
   validateSearch: searchSchema,
   // Defaults stay out of the URL
-  search: { middlewares: [stripSearchParams({ range: '24h', protocol: 'all', q: '', sort: '' })] },
+  search: {
+    middlewares: [stripSearchParams({ range: '24h', protocol: 'all', q: '', sort: '', room: '' })],
+  },
   loaderDeps: ({ search }) => ({ range: search.range }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(overviewQuery(deps.range)),
   head: () => ({ meta: [{ title: `${m.devices_title()} · Funkloch` }] }),
@@ -61,11 +66,13 @@ function DevicesPage() {
       sortRows(
         data.rows.filter(
           (r) =>
-            (search.protocol === 'all' || r.protocol === search.protocol) && matches(r, search.q),
+            (search.protocol === 'all' || r.protocol === search.protocol) &&
+            inRoom(r, search.room) &&
+            matches(r, search.q),
         ),
         parseSort(search.sort),
       ),
-    [data.rows, search.protocol, search.q, search.sort],
+    [data.rows, search.protocol, search.q, search.room, search.sort],
   )
 
   const offline = data.rows.filter((r) => r.status === 'offline')
@@ -148,6 +155,11 @@ function DevicesPage() {
                     resetScroll: false,
                   })
                 }
+              />
+              <RoomFilter
+                rooms={roomsOf(data.rows)}
+                value={search.room}
+                onChange={(room) => navigate({ search: (prev) => ({ ...prev, room }) })}
               />
               {showProtocol ? (
                 <ChipFilter

@@ -32,6 +32,7 @@ export const heatmapView = ({ db, now, settings, adapters }: ViewContext, days: 
         id: row.id,
         name: row.name,
         protocol: row.protocol,
+        room: row.room,
         cells: line,
         badness: badness(line),
       }
