@@ -32,7 +32,8 @@ Under **Events → Notifications** each kind can be switched on or off:
 The same event of the same device is sent at most once an hour. Events older than 6 hours are not
 sent any more, so a restart or a newly set up channel does not flood you. A message that no channel
 took (the internet was down, say) is tried again every minute until then. One channel that takes it
-is enough: the others do not get it later.
+is enough: the others do not get it later. The message that a signal or the transmit errors are back
+to normal waits until the one it ends has been sent.
 
 Set **Address of this Funkloch** (e.g. `https://funkloch.example.com`) so each message links to the
 device. The language of the messages is set there too (English
