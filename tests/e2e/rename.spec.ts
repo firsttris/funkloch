@@ -17,11 +17,12 @@ test('the device gets a name of its own on its page', async ({ page }) => {
 })
 
 test('a room is set on the page of the device and filters the list', async ({ page }) => {
+  // a device no other test changes: they run side by side on one demo
   await page.goto('/')
-  await page.getByRole('link', { name: 'Fensterkontakt Bad' }).click()
+  await page.getByRole('link', { name: 'Luftsensor Gästezimmer' }).click()
   const edit = page.getByRole('button', { name: 'Name und Raum ändern' })
   const save = page.getByRole('button', { name: 'Speichern', exact: true })
-  const room = page.getByRole('combobox', { name: 'Raum von Fensterkontakt Bad' })
+  const room = page.getByRole('combobox', { name: 'Raum von Luftsensor Gästezimmer' })
   await edit.click()
   await room.fill('Oben')
   await save.click()
@@ -29,11 +30,11 @@ test('a room is set on the page of the device and filters the list', async ({ pa
   await page.goto('/')
   await page.getByLabel('Nach Raum filtern').selectOption('Oben')
   await expect(page.getByTestId('device-row')).toHaveCount(1)
-  await expect(page.getByTestId('device-row')).toContainText('Fensterkontakt Bad')
+  await expect(page.getByTestId('device-row')).toContainText('Luftsensor Gästezimmer')
   // the other tests share this demo
-  await page.getByRole('link', { name: 'Fensterkontakt Bad' }).click()
+  await page.getByRole('link', { name: 'Luftsensor Gästezimmer' }).click()
   await edit.click()
-  await room.fill('Bad')
+  await room.fill('Gästezimmer')
   await save.click()
   await expect(page.getByText('Oben', { exact: true })).toHaveCount(0)
 })
