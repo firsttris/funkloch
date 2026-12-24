@@ -82,4 +82,13 @@ describe('dayStarts', () => {
     const from = Date.parse('2026-10-23T22:00:00Z') // midnight before 25 October
     expect(dayStarts(from, 73, zone('Europe/Berlin'))).toEqual([0, 24, 49])
   })
+  test('a day begins even when the clocks skip midnight (Cairo, 24 April 2026)', () => {
+    const from = Date.parse('2026-04-22T22:00:00Z') // midnight; the 24th starts at 1:00
+    expect(dayStarts(from, 72, zone('Africa/Cairo'))).toEqual([0, 24, 47, 71])
+  })
+
+  test('a day begins once when midnight comes twice (Havana, 1 November 2026)', () => {
+    const from = Date.parse('2026-10-31T04:00:00Z') // midnight before 31 October
+    expect(dayStarts(from, 72, zone('America/Havana'))).toEqual([0, 24, 49])
+  })
 })
