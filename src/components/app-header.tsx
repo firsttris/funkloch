@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Activity, Bell, Grid3x3, Monitor, Moon, Network, Settings, Sun } from 'lucide-react'
+import { Activity, Bell, Grid3x3, LogOut, Monitor, Moon, Network, Settings, Sun } from 'lucide-react'
 import { appInfoQuery } from '~/lib/app-info'
 import { cn } from '~/lib/cn'
 import { nextTheme, type Theme, useTheme } from '~/lib/theme'
@@ -155,9 +155,10 @@ export const AppHeader = ({ adapters }: { adapters: AdapterPill[] }) => {
             <form method="post" action="/auth/logout">
               <button
                 type="submit"
-                className="min-h-10 cursor-pointer rounded-md border border-border bg-surface px-3 text-xs text-foreground-muted hover:bg-track max-sm:px-2"
+                className="inline-flex min-h-10 items-center cursor-pointer rounded-md border border-border bg-surface px-3 text-xs text-foreground-muted hover:bg-track max-sm:px-2"
               >
-                {m.logout()}
+                <LogOut aria-hidden="true" className="size-4 sm:hidden" />
+                <span className="max-sm:sr-only">{m.logout()}</span>
               </button>
             </form>
           ) : null}
