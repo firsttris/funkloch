@@ -36,6 +36,8 @@ const history = (db: Db, now: number) => {
     offlineSent: latestDeliveryPerDevice(db, 'offline'),
     weakSent: latestDeliveryPerDevice(db, 'signal_weak'),
     txErrorsSent: latestDeliveryPerDevice(db, 'tx_errors_high'),
+    /** Filled by the run: what no channel took */
+    retrying: new Set<string>(),
   }
 }
 
@@ -162,7 +164,10 @@ export const runNotifications = async (
     const ok = await deliver(note, event.type, event.id, settings, publish, log)
     mark(db, ids, ok ? 'sent' : 'retry')
     failedInARow = ok ? 0 : failedInARow + 1
-    if (!ok) continue
+    if (!ok) {
+      for (const member of members) past.retrying.add(dedupeKey(member))
+      continue
+    }
     counts.sent++
     for (const member of members) remember(past, member, true)
   }

@@ -1,12 +1,14 @@
 // Layer 5: the views behind the server functions, on a seeded database
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { DAY, HOUR } from '~/core/types'
+import { addEvent, addNote, setDeviceRules } from '~/db/store'
 import { deviceView } from '~/server/views/device'
 import { eventsCsv, eventsView } from '~/server/views/events'
 import { heatmapView } from '~/server/views/heatmap'
 import { networkView } from '~/server/views/network'
 import { noteView } from '~/server/views/note'
 import { overviewView } from '~/server/views/overview'
-import { seeded } from './helpers'
+import { NOW, seeded } from './helpers'
 
 let env: ReturnType<typeof seeded>
 beforeAll(() => {
@@ -339,6 +341,26 @@ describe('note', () => {
   })
 })
 
+describe('a note on the page of its device', () => {
+  test('is there for the marker in the chart, however many events came after it', () => {
+    const own = seeded()
+    const id = idOf('Steckdose Wohnzimmer')
+    const note = addNote(own.db, { ts: NOW - 5 * DAY, text: 'moved', deviceId: id })
+    for (let i = 0; i < 25; i++)
+      addEvent(own.db, {
+        ts: NOW - 4 * DAY + i * HOUR,
+        kind: 'topology',
+        type: 'parent_changed',
+        protocol: 'zigbee',
+        deviceId: id,
+        details: { from: 'a', to: 'b' },
+      })
+    const events = deviceView(own.context, id, '7d')?.events ?? []
+    own.cleanup()
+    expect(events.filter((e) => e.kind === 'note').map((e) => e.id)).toEqual([note])
+  }, 30_000)
+})
+
 describe('heatmap', () => {
   test('one row per device with one cell per hour, worst first', () => {
     const view = heatmapView(env.context, 7)
@@ -367,4 +389,14 @@ describe('heatmap', () => {
     ])
     expect(findings.offline.map((f) => f.name)).toEqual(['Türsensor Garage'])
   })
+
+  test('an ignored device is in none of the findings, nor in its pattern', () => {
+    const own = seeded()
+    const terrace = heatmapView(own.context, 7).rows.find((r) => r.name === 'Steckdose Terrasse')
+    setDeviceRules(own.db, terrace?.id ?? 0, { mode: 'ignored', offlineMinutes: null, weak: null })
+    const { findings } = heatmapView(own.context, 7)
+    own.cleanup()
+    expect(findings.falling.map((f) => f.name)).toEqual(['Temperatursensor Keller'])
+    expect(findings.patterns).toEqual([])
+  }, 30_000)
 })
