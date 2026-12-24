@@ -34,7 +34,7 @@ import {
   deviceById,
   devicesOfProtocol,
   displayName,
-  eventsOf,
+  eventsWithNotes,
   hourlyOf,
   latestSample,
   latestSnapshot,
@@ -206,7 +206,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
     finding: findingView({ db, settings }, device, snapshot?.id ?? null),
     via: deviceLinks.find((l) => l.kind === 'parent')?.name ?? null,
     links: deviceLinks,
-    events: eventsOf(db, device.id).map((e) => ({
+    events: eventsWithNotes(db, device.id, from).map((e) => ({
       id: e.id,
       ts: e.ts,
       kind: e.kind,

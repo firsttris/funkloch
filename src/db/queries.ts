@@ -221,6 +221,26 @@ export const eventsOf = (db: Db, deviceId: number, limit = 20) =>
     .limit(limit)
     .all()
 
+/** The newest events of a device, and every note since `from`: it marks its moment in the chart */
+export const eventsWithNotes = (db: Db, deviceId: number, from: number) => {
+  const newest = eventsOf(db, deviceId)
+  const shown = newest.map((e) => e.id)
+  const olderNotes = db
+    .select()
+    .from(events)
+    .where(
+      and(
+        eq(events.deviceId, deviceId),
+        eq(events.kind, 'note'),
+        gte(events.ts, from),
+        notInArray(events.id, shown),
+      ),
+    )
+    .orderBy(desc(events.ts), desc(events.id))
+    .all()
+  return [...newest, ...olderNotes]
+}
+
 export const samplesSince = (db: Db, deviceId: number, from: number) =>
   db
     .select({ count: sql<number>`count(*)` })
