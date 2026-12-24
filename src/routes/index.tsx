@@ -13,6 +13,7 @@ import { ChipFilter } from '~/components/ui/chip-filter'
 import { SearchField } from '~/components/ui/search-field'
 import { Segmented } from '~/components/ui/segmented'
 import { inRoom, matches, nextSort, parseSort, roomsOf, sortRows } from '~/core/device-list'
+import { isWatched } from '~/core/overview'
 import { duration } from '~/lib/format'
 import { m } from '~/paraglide/messages.js'
 import { getOverview } from '~/server/fn/pages'
@@ -75,7 +76,7 @@ function DevicesPage() {
     [data.rows, search.protocol, search.q, search.room, search.sort],
   )
 
-  const offline = data.rows.filter((r) => r.status === 'offline')
+  const offline = data.rows.filter((r) => r.status === 'offline' && isWatched(r))
   const longestOffline = offline.reduce<Row | null>(
     (oldest, row) =>
       oldest === null || (row.lastSeen ?? 0) < (oldest.lastSeen ?? 0) ? row : oldest,

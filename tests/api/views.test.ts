@@ -1,7 +1,7 @@
 // Layer 5: the views behind the server functions, on a seeded database
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { DAY, HOUR } from '~/core/types'
-import { addEvent, addNote } from '~/db/store'
+import { addEvent, addNote, setDeviceRules } from '~/db/store'
 import { deviceView } from '~/server/views/device'
 import { eventsCsv, eventsView } from '~/server/views/events'
 import { heatmapView } from '~/server/views/heatmap'
@@ -389,4 +389,14 @@ describe('heatmap', () => {
     ])
     expect(findings.offline.map((f) => f.name)).toEqual(['Türsensor Garage'])
   })
+
+  test('an ignored device is in none of the findings, nor in its pattern', () => {
+    const own = seeded()
+    const terrace = heatmapView(own.context, 7).rows.find((r) => r.name === 'Steckdose Terrasse')
+    setDeviceRules(own.db, terrace?.id ?? 0, { mode: 'ignored', offlineMinutes: null, weak: null })
+    const { findings } = heatmapView(own.context, 7)
+    own.cleanup()
+    expect(findings.falling.map((f) => f.name)).toEqual(['Temperatursensor Keller'])
+    expect(findings.patterns).toEqual([])
+  }, 30_000)
 })

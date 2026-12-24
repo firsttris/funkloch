@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, test } from 'vitest'
 import type { DeviceInfo, Measurement } from '~/core/types'
+import { detectBattery } from './detect'
 import { mergeDevices, removeDevice } from './merge'
 import { listedDevices } from './queries'
 import { counters, devices, events, hourly, links, samples } from './schema'
@@ -212,6 +213,18 @@ describe('mergeDevices', () => {
       { from: fresh, to: router },
     ])
     expect(db.select({ id: events.deviceId }).from(events).all()).toEqual([{ id: fresh }])
+  })
+
+  test('a low battery that was reported is not reported again after the merge', () => {
+    const db = setup()
+    applyDevices(db, 'thread', [thread('aaaa000000000001'), thread('bbbb000000000002')], 1, false)
+    storeBatch(db, [{ ...sample('aaaa000000000001', 10), battery: 10 }], [])
+    expect(detectBattery(db, 20, 15)).toBe(1)
+    const old = row(db, 'aaaa000000000001')?.id as number
+    const fresh = row(db, 'bbbb000000000002')?.id as number
+    mergeDevices(db, old, fresh)
+    expect(row(db, 'bbbb000000000002')?.battery).toBe(10)
+    expect(detectBattery(db, 30, 15)).toBe(0)
   })
 
   test('refuses devices of different protocols and a device with itself', () => {

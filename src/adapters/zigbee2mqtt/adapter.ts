@@ -74,7 +74,12 @@ export const createZigbee2mqttAdapter = (options: Zigbee2mqttOptions): Adapter =
       clientId: `funkloch-${Math.random().toString(16).slice(2, 10)}`,
       reconnectPeriod: 5000,
     })
+    // Zigbee2MQTT cannot say that the broker is gone, so the adapter does. Its retained bridge/state
+    // says "online" again after the reconnect.
+    const startedAt = Date.now()
+    let reportedAway = false
     client.on('connect', () => {
+      reportedAway = false
       status = { connected: true, error: null, since: Date.now() }
       client?.subscribe(`${options.baseTopic}/#`)
     })
@@ -82,18 +87,13 @@ export const createZigbee2mqttAdapter = (options: Zigbee2mqttOptions): Adapter =
       if (status.connected) status = { ...status, connected: false, since: Date.now() }
     })
     client.on('error', (error) => {
-      status = { ...status, connected: false, error: error.message }
+      // A lost connection can start with the error, before the close
+      const since = status.connected ? Date.now() : status.since
+      status = { connected: false, error: error.message, since }
     })
-    // Zigbee2MQTT cannot say that the broker is gone, so the adapter does. Its retained bridge/state
-    // says "online" again after the reconnect.
-    const startedAt = Date.now()
-    let reportedAway = false
     const checkBroker = (now: number) => {
-      if (status.connected) {
-        reportedAway = false
-        return
-      }
-      if (reportedAway || now - (status.since ?? startedAt) < BROKER_GRACE) return
+      if (status.connected || reportedAway) return
+      if (now - (status.since ?? startedAt) < BROKER_GRACE) return
       reportedAway = true
       emit({ kind: 'bridge', protocol: zigbeeMeta.id, ts: now, online: false })
     }

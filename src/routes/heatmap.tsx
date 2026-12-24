@@ -163,13 +163,13 @@ function HeatmapPage() {
               <CardTitle>{m.heatmap_all({ days: data.days })}</CardTitle>
               <CardHint>{m.heatmap_hint()}</CardHint>
             </div>
-            {data.protocols.length > 1 ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <RoomFilter
-                  rooms={roomsOf(data.rows)}
-                  value={search.room}
-                  onChange={(room) => navigate({ search: (prev) => ({ ...prev, room }) })}
-                />
+            <div className="flex flex-wrap items-center gap-2">
+              <RoomFilter
+                rooms={roomsOf(data.rows)}
+                value={search.room}
+                onChange={(room) => navigate({ search: (prev) => ({ ...prev, room }) })}
+              />
+              {data.protocols.length > 1 ? (
                 <ChipFilter
                   label={m.filter_label()}
                   value={search.protocol}
@@ -185,8 +185,8 @@ function HeatmapPage() {
                   ]}
                   onChange={(protocol) => navigate({ search: (prev) => ({ ...prev, protocol }) })}
                 />
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </CardHeader>
           <div className="overflow-x-auto">
             <div className="flex min-w-[900px] flex-col gap-1 px-[18px] pt-3 pb-4">
