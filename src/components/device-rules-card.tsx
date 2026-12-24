@@ -39,7 +39,7 @@ export const DeviceRulesCard = ({
   return (
     <Card className="flex flex-col gap-3 px-[18px] py-4">
       <div>
-        <CardTitle>{m.rules_title()}</CardTitle>
+        <CardTitle>{m.rules_device_title()}</CardTitle>
         <CardHint>{m.rules_hint()}</CardHint>
       </div>
       <form

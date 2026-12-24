@@ -9,6 +9,7 @@ test.describe('events', () => {
     await expect(page.getByTestId('event').nth(10)).toBeVisible()
     expect(await page.getByTestId('event').count()).toBeLessThanOrEqual(12)
     await expect(page.getByText('Viele Sendefehler')).toBeVisible()
+    await expect(page.getByText('Benachrichtigen bei')).toBeVisible()
     await expect(page.getByText(/an \d von 7 Tagen zwischen 19 und 23 Uhr schwach/)).toBeVisible()
     await expect(page.getByText('Unter Schwelle').first()).toBeVisible()
     await expect(page.getByText(/LQI \d+ \(Schwelle LQI 64\)/)).toBeVisible()
