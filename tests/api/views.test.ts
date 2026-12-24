@@ -1,12 +1,14 @@
 // Layer 5: the views behind the server functions, on a seeded database
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { DAY, HOUR } from '~/core/types'
+import { addEvent, addNote } from '~/db/store'
 import { deviceView } from '~/server/views/device'
 import { eventsCsv, eventsView } from '~/server/views/events'
 import { heatmapView } from '~/server/views/heatmap'
 import { networkView } from '~/server/views/network'
 import { noteView } from '~/server/views/note'
 import { overviewView } from '~/server/views/overview'
-import { seeded } from './helpers'
+import { NOW, seeded } from './helpers'
 
 let env: ReturnType<typeof seeded>
 beforeAll(() => {
@@ -337,6 +339,26 @@ describe('note', () => {
     const [offline] = eventsView(env.context, 'offline', 30).events
     expect(noteView(env.context, offline?.id ?? 0)).toBeNull()
   })
+})
+
+describe('a note on the page of its device', () => {
+  test('is there for the marker in the chart, however many events came after it', () => {
+    const own = seeded()
+    const id = idOf('Steckdose Wohnzimmer')
+    const note = addNote(own.db, { ts: NOW - 5 * DAY, text: 'moved', deviceId: id })
+    for (let i = 0; i < 25; i++)
+      addEvent(own.db, {
+        ts: NOW - 4 * DAY + i * HOUR,
+        kind: 'topology',
+        type: 'parent_changed',
+        protocol: 'zigbee',
+        deviceId: id,
+        details: { from: 'a', to: 'b' },
+      })
+    const events = deviceView(own.context, id, '7d')?.events ?? []
+    own.cleanup()
+    expect(events.filter((e) => e.kind === 'note').map((e) => e.id)).toEqual([note])
+  }, 30_000)
 })
 
 describe('heatmap', () => {
