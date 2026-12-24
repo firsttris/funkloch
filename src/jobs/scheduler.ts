@@ -12,7 +12,7 @@ import {
 } from '~/db/detect'
 import { checkReachability } from '~/db/reachability'
 import { applyRetention } from '~/db/retention'
-import { rollupPending } from '~/db/rollup'
+import { INTERVAL_SLOTS, refreshIntervals, rollupPending } from '~/db/rollup'
 import type { Log } from '~/server/log'
 
 /** Local hour (TZ) at which the nightly jobs run */
@@ -61,6 +61,7 @@ export const startScheduler = (
       run('transmit errors', () => detectTxErrors(db, now))
       if (jobs.hourly) run('hourly jobs', () => jobs.hourly?.(now))
     }
+    run('intervals', () => refreshIntervals(db, now, Math.floor(now / MINUTE) % INTERVAL_SLOTS))
     run('reachability', () => checkReachability(db, now, listeningSince))
     run('signal', () =>
       detectSignal(db, now, current.thresholds, current.rules.signal.minutes, signalFormat),

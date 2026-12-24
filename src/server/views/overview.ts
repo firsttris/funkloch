@@ -14,7 +14,10 @@ export const overviewView = (
   range: OverviewRange,
 ) => {
   const overview = deviceRows(db, now, range === '7d' ? 7 * 24 : 24, settings.thresholds)
-  const latest = latestSamples(db)
+  const latest = latestSamples(
+    db,
+    overview.rows.map((r) => r.id),
+  )
   const states = adapterStates(adapters)
   const protocolIds = [
     ...new Set([...adapterProtocols(adapters), ...listedDevices(db).map((d) => d.protocol)]),

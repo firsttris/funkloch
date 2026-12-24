@@ -1,7 +1,8 @@
 import '@tanstack/react-start/server-only'
 import { PROTOCOLS } from '~/adapters/registry'
 import type { Adapter } from '~/adapters/types'
-import { buildOverview } from '~/core/overview'
+import { deviceStatus } from '~/core/devices'
+import { buildOverview, currentScore } from '~/core/overview'
 import type { Thresholds } from '~/core/score'
 import { DAY, HOUR, type Role } from '~/core/types'
 import type { Db } from '~/db/client'
@@ -38,6 +39,18 @@ export const adapterStates = (adapters: readonly Adapter[]) =>
 export const adapterProtocols = (adapters: readonly Adapter[]) => [
   ...new Set(adapters.flatMap((adapter) => adapter.protocols.map((meta) => meta.id))),
 ]
+
+/** Only the traffic light of every listed device, without the history a row of the list needs */
+export const deviceStatuses = (db: Db, now: number, thresholds: Thresholds) => {
+  const recent = recentScores(db, now - HOUR)
+  const hourly = hourlyMedians(db, now - 3 * DAY, now)
+  return new Map(
+    listedDevices(db).map((d) => [
+      d.id,
+      deviceStatus(d.online, currentScore(recent.get(d.id), hourly.get(d.id)), thresholds),
+    ]),
+  )
+}
 
 /** Every listed device with its status, score, sparkline and trend */
 export const deviceRows = (db: Db, now: number, rangeHours: number, thresholds: Thresholds) =>

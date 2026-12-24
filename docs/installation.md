@@ -121,6 +121,8 @@ address is the last entry of `X-Forwarded-For`, the one the proxy appends, or wi
 address of the connection; a client that reaches
 the port directly can set that header itself, so do not open the port itself to the internet.
 
+Funkloch compresses pages, scripts and data with gzip itself, so the proxy does not have to.
+
 The live updates are a server-sent event stream at `/api/live`; Funkloch already sends
 `X-Accel-Buffering: no` for nginx.
 

@@ -42,6 +42,12 @@ export type OverviewRow = OverviewDevice & {
   via: string | null
 }
 
+/** The median of the last hour's scores, else the last hourly median */
+export const currentScore = (
+  recent: readonly number[] = [],
+  hourly: readonly { median: number }[] = [],
+) => median(recent) ?? hourly.at(-1)?.median ?? null
+
 const STATUS_ORDER: Record<Status, number> = { offline: 0, weak: 1, mid: 2, good: 3, unknown: 4 }
 
 /** Worst first: offline, then by score, devices without data last. */
@@ -55,7 +61,7 @@ export const buildOverview = (input: OverviewInput) => {
   const rows = input.devices
     .map((device): OverviewRow => {
       const hourly = input.hourly.get(device.id) ?? []
-      const score = median(input.recentScores.get(device.id) ?? []) ?? hourly.at(-1)?.median ?? null
+      const score = currentScore(input.recentScores.get(device.id), hourly)
       return {
         ...device,
         status: deviceStatus(device.online, score, input.thresholds),

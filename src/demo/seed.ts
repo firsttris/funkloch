@@ -13,7 +13,7 @@ import {
 } from '~/db/detect'
 import { checkReachability } from '~/db/reachability'
 import { applyRetention } from '~/db/retention'
-import { rollupPending } from '~/db/rollup'
+import { refreshIntervals, rollupPending } from '~/db/rollup'
 import { devices } from '~/db/schema'
 import {
   addEvent,
@@ -89,6 +89,7 @@ export const seedDemo = (db: Db, now: number) => {
   }
 
   rollupPending(db, now, (HISTORY_DAYS + 1) * DAY)
+  refreshIntervals(db, now)
   checkReachability(db, now)
   detectTrends(db, now)
   detectTxErrors(db, now)

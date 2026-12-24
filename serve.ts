@@ -6,6 +6,7 @@ const clientDir = join(import.meta.dir, 'dist/client')
 const { default: app } = (await import(join(import.meta.dir, 'dist/server/server.js'))) as {
   default: {
     fetch: (request: Request, address: string | null) => Response | Promise<Response>
+    compress: (request: Request, response: Response, asset?: string) => Promise<Response>
     stop: () => Promise<void>
   }
 }
@@ -38,11 +39,16 @@ const server = Bun.serve({
     const file = await staticFile(pathname)
     if (file) {
       const immutable = pathname.startsWith('/assets/')
-      return new Response(file, {
-        headers: immutable ? { 'cache-control': 'public, max-age=31536000, immutable' } : {},
+      const response = new Response(file, {
+        headers: {
+          'content-type': file.type,
+          ...(immutable ? { 'cache-control': 'public, max-age=31536000, immutable' } : {}),
+        },
       })
+      return app.compress(request, response, immutable ? pathname : undefined)
     }
-    return app.fetch(request, connection.requestIP(request)?.address ?? null)
+    const response = await app.fetch(request, connection.requestIP(request)?.address ?? null)
+    return app.compress(request, response)
   },
 })
 

@@ -3,7 +3,7 @@ import { HOUR, MINUTE } from '~/core/types'
 import { storeChannelScan } from './channels'
 import { checkReachability } from './reachability'
 import { applyRetention } from './retention'
-import { rollupPending } from './rollup'
+import { INTERVAL_SLOTS, refreshIntervals, rollupPending } from './rollup'
 import { channelScans, devices, events, hourly, samples } from './schema'
 import { addEvent, applyDevices, storeBatch } from './store'
 import { tempDb } from './test-db'
@@ -79,6 +79,7 @@ describe('rollupPending', () => {
       [],
     )
     rollupPending(db, T0 + HOUR)
+    refreshIntervals(db, T0 + HOUR)
     expect(db.select().from(devices).get()?.typicalInterval).toBe(5 * MINUTE)
 
     // 30 min of silence is the minimum before offline
@@ -95,6 +96,29 @@ describe('rollupPending', () => {
   })
 })
 
+describe('refreshIntervals', () => {
+  test('a slot refreshes only its devices; an hour of slots reaches every device once', () => {
+    const db = setup()
+    storeBatch(
+      db,
+      Array.from({ length: 4 }, (_, i) => sample(T0 + i * MINUTE, 50)),
+      [],
+    )
+    const known = () =>
+      db
+        .select({ interval: devices.typicalInterval })
+        .from(devices)
+        .all()
+        .filter((d) => d.interval !== null).length
+    const hits = Array.from({ length: INTERVAL_SLOTS }, (_, slot) => {
+      const before = known()
+      refreshIntervals(db, T0 + HOUR, slot)
+      return known() - before
+    })
+    expect(hits.filter((n) => n > 0)).toEqual([1])
+  })
+})
+
 describe('checkReachability', () => {
   test('a device comes back online with its next message', () => {
     const db = setup()
@@ -104,6 +128,7 @@ describe('checkReachability', () => {
       [],
     )
     rollupPending(db, T0 + HOUR)
+    refreshIntervals(db, T0 + HOUR)
     checkReachability(db, T0 + 2 * HOUR)
     storeBatch(db, [sample(T0 + 2 * HOUR + MINUTE, 50)], [])
     checkReachability(db, T0 + 2 * HOUR + 2 * MINUTE)
@@ -134,6 +159,7 @@ describe('applyRetention', () => {
     const db = setup()
     storeBatch(db, [sample(T0, 50), sample(T0 + 20 * 24 * HOUR, 50)], [])
     rollupPending(db, T0 + HOUR)
+    refreshIntervals(db, T0 + HOUR)
     applyRetention(db, T0 + 20 * 24 * HOUR)
     expect(db.select().from(samples).all()).toHaveLength(1)
     expect(db.select().from(hourly).all()).toHaveLength(1)

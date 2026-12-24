@@ -33,7 +33,7 @@ import {
   displayName,
   eventsOf,
   hourlyOf,
-  latestSamples,
+  latestSample,
   latestSnapshot,
   linksOf,
   linksOfSnapshot,
@@ -44,7 +44,7 @@ import {
   samplesSince,
 } from '~/db/queries'
 import type { ViewContext } from './context'
-import { deviceRows, protocolInfo } from './shared'
+import { deviceStatuses, protocolInfo } from './shared'
 
 /** How long back a child's parent history is read for "connected since" */
 const SINCE_WINDOW = 90 * DAY
@@ -118,7 +118,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
         from,
         now,
       )
-  const latest = latestSamples(db).get(device.id) ?? null
+  const latest = latestSample(db, device.id) ?? null
   const recent = median(recentScores(db, now - HOUR).get(device.id) ?? [])
   const medians = weekHourly.flatMap((h) =>
     h.median === null ? [] : [{ hour: h.hour, median: h.median }],
@@ -126,9 +126,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
   const score = recent ?? medians.at(-1)?.median ?? null
   const availability = availabilityOf(db, device.id, from, now)
   const snapshot = latestSnapshot(db, device.protocol)
-  const statusOf = new Map(
-    deviceRows(db, now, 24, settings.thresholds).rows.map((r) => [r.id, r.status]),
-  )
+  const statusOf = deviceStatuses(db, now, settings.thresholds)
   const deviceLinks = snapshot
     ? connections(device.id, linksOf(db, device.id, snapshot.id), (l) =>
         meta ? meta.linkScore(l) : l.lqi,
