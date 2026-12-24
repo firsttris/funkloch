@@ -1,4 +1,4 @@
-// Renames a device of the shared demo server, so it runs in Chromium only (playwright.config.ts)
+// Changes the shared demo server (names, rooms, notes), so it runs in Chromium only (playwright.config.ts)
 import { expect, test } from '@playwright/test'
 
 test('the device gets a name of its own on its page', async ({ page }) => {
@@ -36,4 +36,24 @@ test('a room is set on the page of the device and filters the list', async ({ pa
   await room.fill('Bad')
   await save.click()
   await expect(page.getByText('Oben', { exact: true })).toHaveCount(0)
+})
+
+test('a note is added, compared and deleted', async ({ page }) => {
+  await page.goto('/events')
+  const text = page.getByLabel('Was hast du geändert?')
+  const save = page.getByRole('button', { name: 'Notieren' })
+  await expect(async () => {
+    await text.fill('Router umgesetzt')
+    await expect(save).toBeEnabled({ timeout: 500 })
+  }).toPass()
+  await page.getByLabel('Gerät', { exact: true }).selectOption('Lampe Küche')
+  await save.click()
+  const note = page.getByTestId('event').filter({ hasText: 'Router umgesetzt' })
+  await expect(note).toContainText('Lampe Küche')
+  await note.getByRole('link', { name: 'Vorher und nachher vergleichen' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Router umgesetzt' })).toBeVisible()
+  await expect(page.getByText(/Noch zu früh/)).toBeVisible()
+  await page.getByRole('button', { name: 'Notiz löschen' }).click()
+  await expect(page).toHaveURL(/\/events/)
+  await expect(note).toHaveCount(0)
 })

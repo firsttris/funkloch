@@ -4,7 +4,7 @@ import type { Thresholds } from './score'
 import { median } from './stats'
 import type { Trend } from './types'
 
-export const EVENT_KINDS = ['offline', 'signal', 'battery', 'topology', 'network'] as const
+export const EVENT_KINDS = ['offline', 'signal', 'battery', 'topology', 'network', 'note'] as const
 export type EventKind = (typeof EVENT_KINDS)[number]
 
 /** What the events page and the CSV filter by */

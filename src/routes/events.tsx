@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { z } from 'zod'
 import { AppHeader } from '~/components/app-header'
 import { eventDetail, eventTitle, KIND_TONE, kindLabel } from '~/components/labels'
+import { NoteCard, NoteLink } from '~/components/note-card'
 import { NotificationSettings, settingsQuery } from '~/components/notification-settings'
 import { protocolStyle } from '~/components/protocol-style'
 import { Card, CardHeader, CardTitle } from '~/components/ui/card'
@@ -57,6 +58,7 @@ const KIND_COUNT: Record<(typeof KINDS)[number], (inputs: { count: number }) => 
   battery: m.events_kind_battery,
   topology: m.events_kind_topology,
   network: m.events_kind_network,
+  note: m.events_kind_note,
 }
 
 /** Events by local day, newest day first: "Heute · Di 13.10." */
@@ -182,6 +184,7 @@ function EventsPage() {
             <div className="px-[18px] py-3 text-xs text-foreground-subtle">{m.events_footer()}</div>
           </Card>
           <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+            <NoteCard devices={data.devices} />
             <NotificationSettings />
           </aside>
         </div>
@@ -221,6 +224,7 @@ const EventText = ({
         ) : null}
       </div>
       {detail ? <span className="text-[13px] text-foreground-muted">{detail}</span> : null}
+      {event.kind === 'note' ? <NoteLink id={event.id} /> : null}
     </div>
   )
 }

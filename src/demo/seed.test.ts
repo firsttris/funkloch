@@ -55,6 +55,7 @@ describe('seedDemo', () => {
       'pattern',
       'signal_weak',
       'battery_low',
+      'note',
     ])
   })
 

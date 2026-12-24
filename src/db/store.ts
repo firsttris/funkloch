@@ -399,3 +399,34 @@ export const nameDevice = (db: Db, deviceId: number, names: { name?: string; roo
       .get() !== undefined
   )
 }
+
+/** What the user did, as an event among the others; it is no news to them, so nothing is sent */
+export const addNote = (
+  db: Db,
+  note: { ts: number; text: string; deviceId: number | null },
+): number => {
+  const device =
+    note.deviceId === null
+      ? undefined
+      : db.select().from(devices).where(eq(devices.id, note.deviceId)).get()
+  return db
+    .insert(events)
+    .values({
+      ts: note.ts,
+      kind: 'note' satisfies EventKind,
+      type: 'note',
+      protocol: device?.protocol ?? null,
+      deviceId: device?.id ?? null,
+      details: { text: note.text },
+      delivery: 'skipped',
+    })
+    .returning({ id: events.id })
+    .get().id
+}
+
+export const deleteNote = (db: Db, id: number) =>
+  db
+    .delete(events)
+    .where(and(eq(events.id, id), eq(events.kind, 'note')))
+    .returning({ id: events.id })
+    .get() !== undefined

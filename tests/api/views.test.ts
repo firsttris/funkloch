@@ -4,6 +4,7 @@ import { deviceView } from '~/server/views/device'
 import { eventsCsv, eventsView } from '~/server/views/events'
 import { heatmapView } from '~/server/views/heatmap'
 import { networkView } from '~/server/views/network'
+import { noteView } from '~/server/views/note'
 import { overviewView } from '~/server/views/overview'
 import { seeded } from './helpers'
 
@@ -284,14 +285,15 @@ describe('events', () => {
   test('lists the demo events, newest first, with counts per kind', () => {
     const view = eventsView(env.context, 'all', 30)
     expect(view.counts).toMatchObject({
-      all: 11,
+      all: 12,
       offline: 3,
       signal: 5,
       battery: 1,
       topology: 2,
       network: 0,
+      note: 1,
     })
-    expect(view.events).toHaveLength(11)
+    expect(view.events).toHaveLength(12)
     const times = view.events.map((e) => e.ts)
     expect(times).toEqual([...times].sort((a, b) => b - a))
     expect(view.events.find((e) => e.type === 'parent_changed')?.device).toBe(
@@ -303,7 +305,7 @@ describe('events', () => {
     expect(eventsView(env.context, 'topology', 30).events.every((e) => e.kind === 'topology')).toBe(
       true,
     )
-    expect(eventsView(env.context, 'all', 7).events.length).toBeLessThanOrEqual(11)
+    expect(eventsView(env.context, 'all', 7).events.length).toBeLessThanOrEqual(12)
   })
 
   test('a list cut at its limit says so', () => {
@@ -317,8 +319,23 @@ describe('events', () => {
     const csv = eventsCsv(env.context, 'all', 30)
     const lines = csv.trim().split('\n')
     expect(lines[0]).toBe('time,kind,type,protocol,device,address,details')
-    expect(lines).toHaveLength(12)
+    expect(lines).toHaveLength(13)
     expect(csv).toContain('"{""from"":""Steckdose Wohnzimmer"",""to"":""Rollladen Schlafzimmer""}"')
+  })
+})
+
+describe('note', () => {
+  test('compares the network of its device over whole days, biggest change first', () => {
+    const [note] = eventsView(env.context, 'note', 30).events
+    const view = noteView(env.context, note?.id ?? 0)
+    expect(view).toMatchObject({ device: { name: 'Steckdose Waschküche' } })
+    expect(view?.hours).toBe(48)
+    expect(view?.rows).toHaveLength(13)
+    expect(view?.rows[0]).toMatchObject({ name: 'Temperatursensor Keller', verdict: 'worse' })
+    expect(view?.counts).toMatchObject({ better: 0, worse: 1 })
+    // any other event is no note
+    const [offline] = eventsView(env.context, 'offline', 30).events
+    expect(noteView(env.context, offline?.id ?? 0)).toBeNull()
   })
 })
 

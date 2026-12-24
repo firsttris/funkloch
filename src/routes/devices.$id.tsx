@@ -25,6 +25,7 @@ import {
 } from '~/components/labels'
 import { MessagesChart } from '~/components/messages-chart'
 import { NotFound } from '~/components/not-found'
+import { NoteCard, NoteLink } from '~/components/note-card'
 import { ProtocolBadge } from '~/components/protocol-badge'
 import { protocolStyle } from '~/components/protocol-style'
 import { RouterFindingCard } from '~/components/router-finding-card'
@@ -112,8 +113,8 @@ function DevicePage() {
   const from = data.now - { '24h': 1, '7d': 7, '30d': 30 }[data.range] * 86_400_000
   const below = data.current && data.weakRaw !== null && data.current.raw < data.weakRaw
   const markers = data.events
-    .filter((e) => e.ts >= from && (e.kind === 'offline' || e.kind === 'topology'))
-    .map((e) => ({ ts: e.ts, label: eventTitle(e) }))
+    .filter((e) => e.ts >= from && ['offline', 'topology', 'note'].includes(e.kind))
+    .map((e) => ({ ts: e.ts, label: e.kind === 'note' ? eventDetail(e) : eventTitle(e) }))
 
   return (
     <div className="min-h-screen">
@@ -338,6 +339,8 @@ function DevicePage() {
           general={data.general}
         />
 
+        <NoteCard key={`note-${device.id}`} deviceId={device.id} />
+
         <Card className="px-[18px] pt-4 pb-2">
           <CardTitle className="mb-1.5">{m.events_title()}</CardTitle>
           {data.events.length === 0 ? (
@@ -358,7 +361,8 @@ function DevicePage() {
                   </span>
                   <span>
                     <strong className="font-semibold">{eventTitle(event)}</strong>{' '}
-                    <span className="text-foreground-subtle">{eventDetail(event)}</span>
+                    <span className="text-foreground-subtle">{eventDetail(event)}</span>{' '}
+                    {event.kind === 'note' ? <NoteLink id={event.id} /> : null}
                   </span>
                 </li>
               ))}

@@ -13,6 +13,19 @@ of the range and says so when there are more; the CSV has them all.
 | Battery | **battery low** (at or below the level of the rule, 15 % by default; again only after the level rose 10 points above it) |
 | Topology | **parent changed**, **role changed** (e.g. a Thread router became a child) |
 | Network | **joined**, **removed**, **new network address** (a Thread device found again by its EUI-64), **bridge offline** and **back** (Zigbee2MQTT or its broker, the border router or matterjs-server), **channel noisy** (an energy scan finds a network's own channel above −76 dBm) |
+| Note | what you changed yourself (below); never sent as a notification |
+
+## Notes: did it help?
+
+Write down what you changed under **Events → Note a change** or on the page of a device: *moved the
+router*, *changed the channel*. The note joins the events and is marked in the chart of its device.
+**Compare before and after** then shows the signal and the offline time of every device on both
+sides, biggest change first; a note on a device compares the devices of its network only.
+
+Both sides cover the same times of day, since many devices are weaker in the evening: whole days,
+up to 7, or on the first day the same hours of the day before. The hour of the note counts for
+neither. The comparison starts after 3 full hours; from 5 points on it counts as a change. It shows
+that something changed at that time, not why.
 
 ## Rules
 

@@ -22,6 +22,7 @@ import { Route as ApiBackupRouteImport } from './routes/api/backup'
 import { Route as ApiEventsDotcsvRouteImport } from './routes/api/events[.]csv'
 import { Route as ApiLiveRouteImport } from './routes/api/live'
 import { Route as DevicesIdRouteImport } from './routes/devices.$id'
+import { Route as NotesIdRouteImport } from './routes/notes.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +89,11 @@ const DevicesIdRoute = DevicesIdRouteImport.update({
   path: '/devices/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotesIdRoute = NotesIdRouteImport.update({
+  id: '/notes/$id',
+  path: '/notes/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/api/events.csv': typeof ApiEventsDotcsvRoute
   '/api/live': typeof ApiLiveRoute
   '/devices/$id': typeof DevicesIdRoute
+  '/notes/$id': typeof NotesIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/api/events.csv': typeof ApiEventsDotcsvRoute
   '/api/live': typeof ApiLiveRoute
   '/devices/$id': typeof DevicesIdRoute
+  '/notes/$id': typeof NotesIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/api/events.csv': typeof ApiEventsDotcsvRoute
   '/api/live': typeof ApiLiveRoute
   '/devices/$id': typeof DevicesIdRoute
+  '/notes/$id': typeof NotesIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/api/events.csv'
     | '/api/live'
     | '/devices/$id'
+    | '/notes/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/api/events.csv'
     | '/api/live'
     | '/devices/$id'
+    | '/notes/$id'
   id:
     | '__root__'
     | '/'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/api/events.csv'
     | '/api/live'
     | '/devices/$id'
+    | '/notes/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   ApiEventsDotcsvRoute: typeof ApiEventsDotcsvRoute
   ApiLiveRoute: typeof ApiLiveRoute
   DevicesIdRoute: typeof DevicesIdRoute
+  NotesIdRoute: typeof NotesIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevicesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notes/$id': {
+      id: '/notes/$id'
+      path: '/notes/$id'
+      fullPath: '/notes/$id'
+      preLoaderRoute: typeof NotesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +329,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEventsDotcsvRoute: ApiEventsDotcsvRoute,
   ApiLiveRoute: ApiLiveRoute,
   DevicesIdRoute: DevicesIdRoute,
+  NotesIdRoute: NotesIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

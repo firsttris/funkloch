@@ -43,6 +43,7 @@ const TITLES: Record<string, (inputs: object, options?: Options) => string> = {
   role_changed: m.event_role_changed,
   battery_low: m.event_battery_low,
   pattern: m.event_pattern,
+  note: m.event_note,
   tx_errors_high: m.event_tx_errors_high,
   tx_errors_normal: m.event_tx_errors_normal,
 }
@@ -113,6 +114,8 @@ export const eventDetail = (event: EventLike, locale?: Locale) => {
       )
     case 'battery_low':
       return m.event_battery_low_detail({ percent: localNumber(d.percent, locale) }, o)
+    case 'note':
+      return text(d.text)
     case 'pattern':
       return m.event_pattern_detail({ days: text(d.days), from: text(d.from), to: text(d.to) }, o)
     default:
@@ -126,6 +129,7 @@ const KINDS: Record<string, (inputs: object, options?: Options) => string> = {
   battery: m.kind_battery,
   topology: m.kind_topology,
   network: m.kind_network,
+  note: m.kind_note,
 }
 
 export const kindLabel = (kind: string, locale?: Locale) => KINDS[kind]?.({}, { locale }) ?? kind

@@ -58,6 +58,7 @@ export const KIND_TONE: Record<string, string> = {
   battery: 'bg-weak-bg text-weak',
   topology: 'bg-thread-bg text-thread',
   network: 'bg-track text-foreground-muted',
+  note: 'bg-primary text-primary-foreground',
 }
 
 export const eventColor = (event: { kind: string; type: string }) =>

@@ -17,6 +17,7 @@ import { refreshIntervals, rollupPending } from '~/db/rollup'
 import { devices } from '~/db/schema'
 import {
   addEvent,
+  addNote,
   applyDevices,
   ensureDevice,
   nameDevice,
@@ -112,5 +113,10 @@ export const seedDemo = (db: Db, now: number) => {
     signalFormat,
   )
   detectBattery(db, now, DEFAULT_SETTINGS.rules.battery.percent)
+  addNote(db, {
+    ts: now - 3 * DAY,
+    text: 'Waschmaschine vor die Steckdose in der Waschküche gestellt',
+    deviceId: ids.get('0x00158d0005a1b209') ?? null,
+  })
   applyRetention(db, now)
 }
