@@ -1,6 +1,16 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Activity, Bell, Grid3x3, LogOut, Monitor, Moon, Network, Settings, Sun } from 'lucide-react'
+import {
+  Activity,
+  Bell,
+  Grid3x3,
+  LogOut,
+  Monitor,
+  Moon,
+  Network,
+  Settings,
+  Sun,
+} from 'lucide-react'
 import { appInfoQuery } from '~/lib/app-info'
 import { cn } from '~/lib/cn'
 import { nextTheme, type Theme, useTheme } from '~/lib/theme'
