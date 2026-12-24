@@ -12,6 +12,8 @@ import {
   rawChart,
   usesRawSamples,
 } from '~/core/detail'
+import { roomsOf } from '~/core/device-list'
+import { rulesOf, thresholdsFor } from '~/core/device-rules'
 import { deviceStatus } from '~/core/devices'
 import { hourlySeries } from '~/core/rollup'
 import { routerFinding } from '~/core/router-finding'
@@ -26,14 +28,15 @@ import {
 } from '~/core/tx-errors'
 import { DAY, HOUR, type Role } from '~/core/types'
 import {
+  activeDevices,
   availabilityOf,
   countersOf,
   deviceById,
   devicesOfProtocol,
   displayName,
-  eventsOf,
+  eventsWithNotes,
   hourlyOf,
-  latestSamples,
+  latestSample,
   latestSnapshot,
   linksOf,
   linksOfSnapshot,
@@ -44,7 +47,7 @@ import {
   samplesSince,
 } from '~/db/queries'
 import type { ViewContext } from './context'
-import { deviceRows, protocolInfo } from './shared'
+import { deviceStatuses, protocolInfo } from './shared'
 
 /** How long back a child's parent history is read for "connected since" */
 const SINCE_WINDOW = 90 * DAY
@@ -109,6 +112,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
   const device = deviceById(db, data.id)
   if (!device) return null
   const from = now - RANGES[data.range]
+  const thresholds = thresholdsFor(settings.thresholds, device.rules)
   const meta = PROTOCOLS[device.protocol]
   const weekHourly = hourlyOf(db, device.id, now - 30 * DAY)
   const chart = usesRawSamples(data.range)
@@ -118,7 +122,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
         from,
         now,
       )
-  const latest = latestSamples(db).get(device.id) ?? null
+  const latest = latestSample(db, device.id) ?? null
   const recent = median(recentScores(db, now - HOUR).get(device.id) ?? [])
   const medians = weekHourly.flatMap((h) =>
     h.median === null ? [] : [{ hour: h.hour, median: h.median }],
@@ -126,9 +130,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
   const score = recent ?? medians.at(-1)?.median ?? null
   const availability = availabilityOf(db, device.id, from, now)
   const snapshot = latestSnapshot(db, device.protocol)
-  const statusOf = new Map(
-    deviceRows(db, now, 24, settings.thresholds).rows.map((r) => [r.id, r.status]),
-  )
+  const statusOf = deviceStatuses(db, now, settings.thresholds)
   const deviceLinks = snapshot
     ? connections(device.id, linksOf(db, device.id, snapshot.id), (l) =>
         meta ? meta.linkScore(l) : l.lqi,
@@ -171,13 +173,22 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
       lastSeen: device.lastSeen,
       online: device.online,
       unverifiedSince: device.unverifiedSince,
+      rules: rulesOf(device.rules),
+      room: device.room,
     },
-    status: deviceStatus(device.online, score, settings.thresholds),
+    /** Every room in use, to pick from */
+    rooms: roomsOf(activeDevices(db)),
+    /** What holds for a device without rules of its own */
+    general: {
+      weak: settings.thresholds.weak,
+      offlineMinutes: settings.rules.offline.minutes,
+    },
+    status: deviceStatus(device.online, score, thresholds),
     trend: trend(medians, now),
     current: latest
       ? { raw: latest.raw, text: meta?.formatRaw(latest) ?? String(latest.raw) }
       : null,
-    weakRaw: meta?.rawAtScore?.(settings.thresholds.weak) ?? null,
+    weakRaw: meta?.rawAtScore?.(thresholds.weak) ?? null,
     kpis: {
       ...detailKpis(weekHourly, samplesSince(db, device.id, now - 48 * HOUR), now),
       parentChanges: parentChanges(
@@ -195,7 +206,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
     finding: findingView({ db, settings }, device, snapshot?.id ?? null),
     via: deviceLinks.find((l) => l.kind === 'parent')?.name ?? null,
     links: deviceLinks,
-    events: eventsOf(db, device.id).map((e) => ({
+    events: eventsWithNotes(db, device.id, from).map((e) => ({
       id: e.id,
       ts: e.ts,
       kind: e.kind,

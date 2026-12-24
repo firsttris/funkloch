@@ -63,6 +63,7 @@ const setup = () => {
 
 const withChannels = (): Settings => ({
   ...DEFAULT_SETTINGS,
+  language: 'de',
   publicUrl: 'https://funkloch.example',
   channels: {
     ntfy: { server: `http://localhost:${server.port}`, topic: 'funk loch', token: 'secret' },
@@ -173,7 +174,7 @@ describe('runNotifications', () => {
     expect(deliveries(db).map((d) => d.delivery)).toEqual(['sent', 'skipped'])
   })
 
-  test('one failing channel still counts as sent, all failing as failed', async () => {
+  test('one failing channel still counts as sent; all failing is tried again until too old', async () => {
     const { db, deviceId } = setup()
     failWebhook = true
     addEvent(db, { ts: T0, kind: 'signal', type: 'trend_down', protocol: 'zigbee', deviceId })
@@ -190,7 +191,63 @@ describe('runNotifications', () => {
       deviceId,
     })
     await runNotifications(db, T0 + 2 * HOUR + MINUTE, onlyHook, null)
+    expect(deliveries(db).at(-1)).toEqual({ type: 'pattern', delivery: 'retry' })
+    await runNotifications(db, T0 + 9 * HOUR, onlyHook, null)
     expect(deliveries(db).at(-1)).toEqual({ type: 'pattern', delivery: 'failed' })
+  })
+
+  test('a message the channel did not take goes out once it is back', async () => {
+    const { db, deviceId } = setup()
+    failWebhook = true
+    const onlyHook = withChannels()
+    onlyHook.channels.ntfy.topic = ''
+    addEvent(db, { ts: T0, kind: 'signal', type: 'signal_weak', protocol: 'zigbee', deviceId })
+    await runNotifications(db, T0 + MINUTE, onlyHook, null)
+    failWebhook = false
+    expect(await runNotifications(db, T0 + 2 * MINUTE, onlyHook, null)).toMatchObject({ sent: 1 })
+    expect(received).toHaveLength(1)
+    expect(deliveries(db)).toEqual([{ type: 'signal_weak', delivery: 'sent' }])
+  })
+
+  test('a recovery waits for its message that is still being retried', async () => {
+    const { db, deviceId } = setup()
+    failWebhook = true
+    const onlyHook = withChannels()
+    onlyHook.channels.ntfy.topic = ''
+    const signal = (ts: number, type: string) =>
+      addEvent(db, { ts, kind: 'signal', type, protocol: 'zigbee', deviceId })
+    signal(T0, 'signal_weak')
+    signal(T0 + 1, 'tx_errors_high')
+    await runNotifications(db, T0 + MINUTE, onlyHook, null)
+    signal(T0 + 30 * MINUTE, 'signal_recovered')
+    signal(T0 + 30 * MINUTE, 'tx_errors_normal')
+    await runNotifications(db, T0 + 31 * MINUTE, onlyHook, null)
+    failWebhook = false
+    await runNotifications(db, T0 + 60 * MINUTE, onlyHook, null)
+    // Without the recoveries the user would be left with alarms that are long over
+    expect(received.map((r) => JSON.parse(r.body).type)).toEqual([
+      'signal_weak',
+      'tx_errors_high',
+      'signal_recovered',
+      'tx_errors_normal',
+    ])
+  })
+
+  test('a run ends after three failures in a row, the rest stays pending', async () => {
+    const { db } = setup()
+    failWebhook = true
+    const onlyHook = withChannels()
+    onlyHook.channels.ntfy.topic = ''
+    for (let i = 0; i < 5; i++)
+      addEvent(db, {
+        ts: T0 + i,
+        kind: 'network',
+        type: 'channel_busy',
+        protocol: 'zigbee',
+        deviceId: null,
+      })
+    await runNotifications(db, T0 + MINUTE, onlyHook, null)
+    expect(deliveries(db).map((d) => d.delivery)).toEqual(['retry', 'retry', 'retry', null, null])
   })
 
   test('without any channel everything is skipped', async () => {

@@ -390,3 +390,10 @@
     animation: none;
   }
 }
+
+/* The tab bar of the phone header (app-header.tsx) covers the end of the page otherwise */
+@media (width < 40rem) {
+  body:has([data-tabbar]) {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+}

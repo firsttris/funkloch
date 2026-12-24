@@ -3,10 +3,16 @@ import { hourStart } from '~/core/rollup'
 import type { Settings } from '~/core/settings'
 import { MINUTE } from '~/core/types'
 import type { Db } from '~/db/client'
-import { detectPatterns, detectSignal, detectTrends, detectTxErrors } from '~/db/detect'
+import {
+  detectBattery,
+  detectPatterns,
+  detectSignal,
+  detectTrends,
+  detectTxErrors,
+} from '~/db/detect'
 import { checkReachability } from '~/db/reachability'
 import { applyRetention } from '~/db/retention'
-import { rollupPending } from '~/db/rollup'
+import { INTERVAL_SLOTS, refreshIntervals, rollupPending } from '~/db/rollup'
 import type { Log } from '~/server/log'
 
 /** Local hour (TZ) at which the nightly jobs run */
@@ -31,6 +37,7 @@ export const startScheduler = (
   settings: () => Settings,
   jobs: Jobs = {},
   clock: () => number = Date.now,
+  listeningSince?: (protocol: string) => number | null,
 ) => {
   let rolledHour: number | null = null
   let nightlyDay: string | null = null
@@ -54,10 +61,12 @@ export const startScheduler = (
       run('transmit errors', () => detectTxErrors(db, now))
       if (jobs.hourly) run('hourly jobs', () => jobs.hourly?.(now))
     }
-    run('reachability', () => checkReachability(db, now))
+    run('intervals', () => refreshIntervals(db, now, Math.floor(now / MINUTE) % INTERVAL_SLOTS))
+    run('reachability', () => checkReachability(db, now, listeningSince))
     run('signal', () =>
       detectSignal(db, now, current.thresholds, current.rules.signal.minutes, signalFormat),
     )
+    run('battery', () => detectBattery(db, now, current.rules.battery.percent))
     const local = new Date(now)
     const day = local.toDateString()
     if (local.getHours() === NIGHTLY_HOUR && day !== nightlyDay) {

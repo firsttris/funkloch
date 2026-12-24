@@ -1,5 +1,7 @@
 import '@tanstack/react-start/server-only'
-import { heatmapRow } from '~/core/patterns'
+import { thresholdsFor } from '~/core/device-rules'
+import { isWatched } from '~/core/overview'
+import { dayStarts, heatmapRow } from '~/core/patterns'
 import { hourStart } from '~/core/rollup'
 import { DAY, HOUR } from '~/core/types'
 import { eventsOfType, hourlyCells } from '~/db/queries'
@@ -20,23 +22,31 @@ export const heatmapView = ({ db, now, settings, adapters }: ViewContext, days: 
   const cells = Map.groupBy(hourlyCells(db, from), (c) => c.deviceId)
   const rows = overview.rows
     .map((row) => {
-      const line = heatmapRow(cells.get(row.id) ?? [], from, hours, settings.thresholds)
+      const line = heatmapRow(
+        cells.get(row.id) ?? [],
+        from,
+        hours,
+        thresholdsFor(settings.thresholds, row.rules),
+      )
       return {
         id: row.id,
         name: row.name,
         protocol: row.protocol,
+        room: row.room,
         cells: line,
         badness: badness(line),
       }
     })
     .sort((a, b) => b.badness - a.badness || a.name.localeCompare(b.name))
-  const names = new Map(overview.rows.map((r) => [r.id, r.name]))
+  const watched = overview.rows.filter(isWatched)
+  const names = new Map(watched.map((r) => [r.id, r.name]))
   const states = adapterStates(adapters)
 
   return {
     now,
     days,
     from,
+    dayStarts: dayStarts(from, hours),
     thresholds: settings.thresholds,
     hourMs: HOUR,
     adapters: states,
@@ -58,10 +68,8 @@ export const heatmapView = ({ db, now, settings, adapters }: ViewContext, days: 
             ]
           : [],
       ),
-      falling: overview.rows
-        .filter((r) => r.trend === 'down')
-        .map((r) => ({ id: r.id, name: r.name })),
-      offline: overview.rows
+      falling: watched.filter((r) => r.trend === 'down').map((r) => ({ id: r.id, name: r.name })),
+      offline: watched
         .filter((r) => r.status === 'offline')
         .map((r) => ({ id: r.id, name: r.name, lastSeen: r.lastSeen })),
     },

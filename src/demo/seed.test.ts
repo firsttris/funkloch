@@ -54,6 +54,8 @@ describe('seedDemo', () => {
       'tx_errors_high',
       'pattern',
       'signal_weak',
+      'battery_low',
+      'note',
     ])
   })
 

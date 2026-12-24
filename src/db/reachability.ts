@@ -8,9 +8,15 @@ import { addEvent } from './store'
 /**
  * Applies the reachability rule to every device and records a change as an offline or online
  * event (or "unverified", when an offline device turns out not to have been checked). Devices
- * never seen since Funkloch started keep their state.
+ * never seen since Funkloch started keep their state, and so do silent ones while Funkloch has not
+ * listened to their network long enough to tell.
  */
-export const checkReachability = (db: Db, now: number) => {
+export const checkReachability = (
+  db: Db,
+  now: number,
+  /** Since when a protocol is heard without a break, null while it is not */
+  listeningSince: (protocol: string) => number | null = () => 0,
+) => {
   const rows = db
     .select()
     .from(devices)
@@ -25,8 +31,10 @@ export const checkReachability = (db: Db, now: number) => {
         interval: device.typicalInterval,
         now,
         unverified: device.unverifiedSince !== null,
+        listeningSince: listeningSince(device.protocol),
       })
-      if (result.reason === 'unknown' || result.online === device.online) continue
+      if (result.reason === 'unknown' || result.reason === 'undecided') continue
+      if (result.online === device.online) continue
       changed++
       tx.update(devices).set({ online: result.online }).where(eq(devices.id, device.id)).run()
       addEvent(tx, {

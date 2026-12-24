@@ -57,6 +57,27 @@
       "when": 1797501222364,
       "tag": "0007_unverified",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798150047658,
+      "tag": "0008_battery_low",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798150523286,
+      "tag": "0009_device_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798150715816,
+      "tag": "0010_device_room",
+      "breakpoints": true
     }
   ]
 }

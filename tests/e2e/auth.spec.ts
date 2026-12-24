@@ -40,6 +40,7 @@ test('without a session a page leads to the login and back', async ({ page }) =>
 test('the API refuses a request without a session', async ({ request }) => {
   const response = await request.get('/api/events.csv', { headers: { accept: 'text/csv' } })
   expect(response.status()).toBe(401)
+  expect((await request.get('/api/backup')).status()).toBe(401)
 })
 
 test('settings change the thresholds and the password; logout ends the session', async ({
@@ -50,6 +51,10 @@ test('settings change the thresholds and the password; logout ends the session',
   await page.getByRole('button', { name: 'Anmelden' }).click()
   await page.getByRole('link', { name: 'Einstellungen' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Backup herunterladen' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^funkloch-\d{4}-\d\d-\d\d\.db$/)
 
   await page.getByLabel('Gut ab (Score)').fill('70')
   await page.getByRole('button', { name: 'Speichern' }).first().click()

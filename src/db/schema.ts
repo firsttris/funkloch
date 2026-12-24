@@ -8,6 +8,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
+import type { DeviceRules } from '~/core/device-rules'
 
 // All timestamps are milliseconds since the epoch.
 
@@ -21,6 +22,10 @@ export const devices = sqliteTable(
     address: text('address').notNull(),
     name: text('name').notNull(),
     customName: text('custom_name'),
+    /** Room or floor, as the user calls it */
+    room: text('room'),
+    /** What the user set for this device alone (core/device-rules.ts); null: nothing */
+    rules: text('rules', { mode: 'json' }).$type<DeviceRules>(),
     role: text('role').notNull().default('unknown'),
     model: text('model'),
     vendor: text('vendor'),
@@ -37,6 +42,8 @@ export const devices = sqliteTable(
     signalWeak: integer('signal_weak', { mode: 'boolean' }).notNull().default(false),
     /** The transmit error rate is above the warning rate (the last event said so) */
     txErrorsHigh: integer('tx_errors_high', { mode: 'boolean' }).notNull().default(false),
+    /** The battery is at or below the warning level (the last event said so) */
+    batteryLow: integer('battery_low', { mode: 'boolean' }).notNull().default(false),
     /** Trend at the last hourly check: down, flat, up or none */
     trend: text('trend'),
     /** Median gap between messages over 7 days, refreshed by the hourly job */
@@ -151,7 +158,7 @@ export const events = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     ts: integer('ts').notNull(),
-    /** offline | signal | topology | network */
+    /** An EventKind (core/events.ts) */
     kind: text('kind').notNull(),
     /** e.g. offline, online, device_added, device_removed, bridge_offline */
     type: text('type').notNull(),
@@ -159,7 +166,8 @@ export const events = sqliteTable(
     deviceId: integer('device_id').references(() => devices.id, { onDelete: 'cascade' }),
     /** Values for the localized text, as JSON */
     details: text('details', { mode: 'json' }).$type<EventDetails>(),
-    /** Notification state: null pending, sent, skipped (rule off, too old, duplicate) or failed */
+    /** Notification state: null pending, retry (no channel took it yet), sent, skipped
+     *  (rule off, too old, duplicate) or failed (given up) */
     delivery: text('delivery'),
   },
   (t) => [index('events_ts').on(t.ts), index('events_device_ts').on(t.deviceId, t.ts)],

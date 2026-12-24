@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { findPattern, type HourCell, heatmapRow } from './patterns'
+import { dayStarts, findPattern, type HourCell, heatmapRow } from './patterns'
 import { DAY, HOUR } from './types'
 
 const thresholds = { good: 60, weak: 25 }
@@ -66,5 +66,29 @@ describe('heatmapRow', () => {
       { hour: from + 5 * HOUR, median: null, offlineMinutes: 0, count: 0 },
     ]
     expect(heatmapRow(cells, from, 6, thresholds)).toBe('gmwo--')
+  })
+})
+
+describe('dayStarts', () => {
+  const zone = (timeZone: string) => (ts: number) =>
+    Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', timeZone }).format(ts))
+
+  test('marks midnight, not the hour the window starts at', () => {
+    const from = Date.parse('2026-12-17T21:00:00Z') // 22:00 in Berlin
+    expect(dayStarts(from, 72, zone('Europe/Berlin'))).toEqual([2, 26, 50])
+  })
+
+  test('the day the clocks go back has 25 hours', () => {
+    const from = Date.parse('2026-10-23T22:00:00Z') // midnight before 25 October
+    expect(dayStarts(from, 73, zone('Europe/Berlin'))).toEqual([0, 24, 49])
+  })
+  test('a day begins even when the clocks skip midnight (Cairo, 24 April 2026)', () => {
+    const from = Date.parse('2026-04-22T22:00:00Z') // midnight; the 24th starts at 1:00
+    expect(dayStarts(from, 72, zone('Africa/Cairo'))).toEqual([0, 24, 47, 71])
+  })
+
+  test('a day begins once when midnight comes twice (Havana, 1 November 2026)', () => {
+    const from = Date.parse('2026-10-31T04:00:00Z') // midnight before 31 October
+    expect(dayStarts(from, 72, zone('America/Havana'))).toEqual([0, 24, 49])
   })
 })

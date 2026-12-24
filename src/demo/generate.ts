@@ -62,7 +62,7 @@ export const measurementAt = (device: DemoDevice, ts: number, score: number): Me
       raw: lqi,
       lqi,
       rssi: null,
-      battery: device.power === 'battery' ? 64 : null,
+      battery: device.battery ?? (device.power === 'battery' ? 64 : null),
       source: 'demo',
     }
   }

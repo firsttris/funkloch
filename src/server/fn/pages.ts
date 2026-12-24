@@ -3,6 +3,7 @@ import { notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { delivers } from '~/adapters/types'
+import { EVENT_FILTERS } from '~/core/events'
 import { getRuntime } from '../runtime'
 import { deviceView } from '../views/device'
 import { eventsView } from '../views/events'
@@ -49,7 +50,7 @@ export const requestTopology = createServerFn({ method: 'POST' })
 export const getEvents = createServerFn({ method: 'GET' })
   .validator(
     z.object({
-      kind: z.enum(['all', 'offline', 'signal', 'topology', 'network']),
+      kind: z.enum(EVENT_FILTERS),
       days: z.union([z.literal(7), z.literal(30), z.literal(90)]),
     }),
   )

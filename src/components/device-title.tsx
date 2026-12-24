@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { cn } from '~/lib/cn'
 import { m } from '~/paraglide/messages.js'
 import { renameDevice } from '~/server/fn/admin'
+import { RoomInput } from './room-field'
 import { Button, inputClass } from './ui/field'
 
 /** The pages that show device names */
@@ -16,18 +17,24 @@ export const DeviceTitle = ({
   name,
   customName,
   networkName,
+  room,
+  rooms,
 }: {
   id: number
   name: string
   customName: string | null
   /** The name the network gives it, shown while the own name is empty */
   networkName: string
+  room: string | null
+  /** The rooms in use, to pick from */
+  rooms: readonly string[]
 }) => {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(customName ?? '')
+  const [roomDraft, setRoomDraft] = useState(room ?? '')
   const rename = useMutation({
-    mutationFn: () => renameDevice({ data: { id, name: draft } }),
+    mutationFn: () => renameDevice({ data: { id, name: draft, room: roomDraft } }),
     onSuccess: async () => {
       await Promise.all(NAMED.map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
       setEditing(false)
@@ -42,6 +49,7 @@ export const DeviceTitle = ({
           type="button"
           onClick={() => {
             setDraft(customName ?? '')
+            setRoomDraft(room ?? '')
             setEditing(true)
           }}
           aria-label={m.device_rename()}
@@ -74,6 +82,13 @@ export const DeviceTitle = ({
           if (event.key === 'Escape') setEditing(false)
         }}
         className={cn(inputClass, 'w-full max-w-96 text-[15px]')}
+      />
+      <RoomInput
+        rooms={rooms}
+        aria-label={m.room_for({ name: networkName })}
+        value={roomDraft}
+        onChange={(event) => setRoomDraft(event.target.value)}
+        className={cn(inputClass, 'w-44')}
       />
       <Button type="submit" variant="primary" disabled={rename.isPending}>
         {m.settings_save()}

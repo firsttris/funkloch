@@ -1,11 +1,11 @@
 import '@tanstack/react-start/server-only'
+import { type EVENT_FILTERS, EVENT_KINDS } from '~/core/events'
 import { DAY } from '~/core/types'
-import { eventCounts, eventsSince } from '~/db/queries'
+import { activeDevices, displayName, eventCounts, eventsSince } from '~/db/queries'
 import type { ViewContext } from './context'
 import { adapterProtocols, adapterStates, protocolInfo } from './shared'
 
-export const EVENT_KINDS = ['offline', 'signal', 'topology', 'network'] as const
-export type EventKindFilter = (typeof EVENT_KINDS)[number] | 'all'
+export type EventKindFilter = (typeof EVENT_FILTERS)[number]
 export const EVENT_DAYS = [7, 30, 90] as const
 
 export const MAX_EVENTS = 1000
@@ -28,6 +28,8 @@ export const eventsView = (
     kind,
     days,
     adapters: states,
+    /** To pick from for a note */
+    devices: activeDevices(db).map((d) => ({ id: d.id, name: displayName(d) })),
     protocols: protocolInfo(adapterProtocols(adapters)),
     counts,
     /** The list stops at `limit`; the counts and the CSV have them all */

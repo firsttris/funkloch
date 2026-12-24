@@ -6,9 +6,10 @@ import { getCookie } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { PROTOCOLS } from '~/adapters/registry'
 import { passwordProblem, SESSION_COOKIE } from '~/core/auth'
+import { deviceRulesSchema } from '~/core/device-rules'
 import { mergeDevices, removeDevice } from '~/db/merge'
 import { activeDevices } from '~/db/queries'
-import { setCustomName } from '~/db/store'
+import { nameDevice, setDeviceRules } from '~/db/store'
 import { deleteOtherSessions, setAdminPassword, verifyAdminPassword } from '../auth'
 import { getRuntime } from '../runtime'
 import { adapterStates } from '../views/shared'
@@ -42,6 +43,7 @@ export const getSettingsPage = createServerFn({ method: 'GET' }).handler(() => {
       protocolLabel: PROTOCOLS[d.protocol]?.label ?? d.protocol,
       name: d.name,
       customName: d.customName,
+      room: d.room,
       address: d.address,
       role: d.role,
       lastSeen: d.lastSeen,
@@ -50,10 +52,20 @@ export const getSettingsPage = createServerFn({ method: 'GET' }).handler(() => {
 })
 
 export const renameDevice = createServerFn({ method: 'POST' })
-  .validator(z.object({ id: z.number().int().positive(), name: z.string().max(100) }))
-  .handler(({ data }) => ({ ok: setCustomName(getRuntime().db, data.id, data.name) }))
+  .validator(
+    z.object({
+      id: z.number().int().positive(),
+      name: z.string().max(100),
+      room: z.string().max(60),
+    }),
+  )
+  .handler(({ data }) => ({ ok: nameDevice(getRuntime().db, data.id, data) }))
 
 const deviceId = z.number().int().positive()
+
+export const saveDeviceRules = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: deviceId, rules: deviceRulesSchema }))
+  .handler(({ data }) => ({ ok: setDeviceRules(getRuntime().db, data.id, data.rules) }))
 
 /** Hides a device that is gone for good, e.g. the old entry of a re-commissioned Thread device */
 export const hideDevice = createServerFn({ method: 'POST' })

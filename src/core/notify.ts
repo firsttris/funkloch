@@ -23,6 +23,14 @@ export type History = {
   weakSent: ReadonlySet<number>
   /** Devices whose latest transmit-error event was sent */
   txErrorsSent: ReadonlySet<number>
+  /** `${type}:${deviceId}` of the events no channel took yet; they are tried again */
+  retrying?: ReadonlySet<string>
+}
+
+/** The end of a state → the event that began it */
+const OPENING: Record<string, string> = {
+  signal_recovered: 'signal_weak',
+  tx_errors_normal: 'tx_errors_high',
 }
 
 type RuleKey = keyof Settings['rules']
@@ -35,6 +43,7 @@ const RULE: Record<string, RuleKey> = {
   signal_recovered: 'signal',
   trend_down: 'trend',
   pattern: 'pattern',
+  battery_low: 'battery',
   tx_errors_high: 'transmit',
   tx_errors_normal: 'transmit',
   parent_changed: 'topology',
@@ -52,6 +61,10 @@ export const DEDUPE_WINDOW = HOUR
 /** Older events are not sent any more (after a restart, or when a channel is set up later) */
 export const MAX_AGE = 6 * HOUR
 
+/** Past the time an event may still be sent; an offline event waits first, so it has longer */
+export const tooOld = (event: { ts: number }, rules: Settings['rules'], now: number) =>
+  now - event.ts > Math.max(MAX_AGE, rules.offline.minutes * MINUTE + HOUR)
+
 export const dedupeKey = (event: { type: string; deviceId: number | null }) =>
   `${event.type}:${event.deviceId ?? '-'}`
 
@@ -64,7 +77,7 @@ export const decide = (
   const key = RULE[event.type]
   if (!key || !rules[key].enabled) return 'skip'
   const offlineWait = rules.offline.minutes * MINUTE
-  if (now - event.ts > Math.max(MAX_AGE, offlineWait + HOUR)) return 'skip'
+  if (tooOld(event, rules, now)) return 'skip'
 
   if (event.type === 'offline') {
     // Back online before the wait was over: not worth a message
@@ -76,6 +89,9 @@ export const decide = (
     (event.deviceId === null || !history.offlineSent.has(event.deviceId))
   )
     return 'skip'
+  // The end is told after the beginning, which is still being tried
+  const opening = OPENING[event.type]
+  if (opening && history.retrying?.has(dedupeKey({ ...event, type: opening }))) return 'wait'
   if (
     event.type === 'signal_recovered' &&
     (event.deviceId === null || !history.weakSent.has(event.deviceId))

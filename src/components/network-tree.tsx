@@ -104,13 +104,13 @@ export const NetworkTree = ({
         {d.role === 'router' && counts(d.id) > 0 ? (
           <span>· {m.network_linked({ count: number(counts(d.id)) })}</span>
         ) : null}
-        {up?.bottleneck ? (
-          <span className="font-semibold text-weak">
-            · {m.network_bottleneck({ count: number(up.bottleneck) })}
-          </span>
-        ) : null}
       </>
     )
+  }
+
+  const note = (d: MapDevice) => {
+    const devices = uplink.get(d.id)?.bottleneck
+    return devices ? m.network_bottleneck({ count: number(devices) }) : null
   }
 
   return (
@@ -183,6 +183,7 @@ export const NetworkTree = ({
               device={device}
               placed={p}
               sub={sub(device)}
+              note={note(device)}
               selected={p.id === selectedId}
               faded={!kept(p.id)}
               onSelect={onSelect}

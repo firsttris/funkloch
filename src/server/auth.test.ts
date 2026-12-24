@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { tempDb } from '~/db/test-db'
-import { type AuthOptions, handleAuth, hasAdmin, resetAdmin } from './auth'
+import { type AuthOptions, handleAuth, hasAdmin, resetAdmin, setInitialPassword } from './auth'
 
 let cleanup = () => {}
 afterEach(() => cleanup())
@@ -77,6 +77,17 @@ describe('first start', () => {
     expect((await handleAuth(page('/setup'), options))?.headers.get('location')).toBe('/login')
   })
 
+  test('a password from the environment closes /setup and does not replace a later one', async () => {
+    const { db, options } = setup()
+    expect(setInitialPassword(db, 'from the environment')).toBe(true)
+    expect((await handleAuth(page('/setup'), options))?.headers.get('location')).toBe('/login')
+    const login = (password: string) =>
+      handleAuth(post('/auth/login', { password }, { 'x-forwarded-for': '10.0.0.3' }), options)
+    expect((await login('from the environment'))?.headers.get('location')).toBe('/')
+    expect(setInitialPassword(db, 'another password')).toBe(false)
+    expect((await login('another password'))?.headers.get('location')).toMatch(/error=wrong/)
+  })
+
   test('a reset forgets the password and ends every session', async () => {
     const { db, options } = setup()
     const cookie = await signUp(options)
@@ -140,6 +151,25 @@ describe('login', () => {
     )
     now += 16 * 60_000
     expect((await attempt('correct horse battery'))?.headers.get('location')).toBe('/')
+  })
+
+  test('attempts sent at the same time do not get past the limit', async () => {
+    const { options } = setup()
+    await signUp(options)
+    const timed = { ...options, address: '192.168.1.66', now: () => 3_000_000 }
+    const answers = await Promise.all(
+      Array.from({ length: 12 }, () =>
+        handleAuth(post('/auth/login', { password: 'wrong password!' }), timed),
+      ),
+    )
+    const wrong = answers.filter((a) => a?.headers.get('location')?.includes('error=wrong'))
+    expect(wrong).toHaveLength(5)
+    // Another client without a proxy in front is not locked out with it
+    const other = await handleAuth(post('/auth/login', { password: 'correct horse battery' }), {
+      ...timed,
+      address: '192.168.1.7',
+    })
+    expect(other?.headers.get('location')).toBe('/')
   })
 
   test('a server function without a session gets a redirect its client follows', async () => {

@@ -9,14 +9,22 @@ const COLORS = {
 
 type Code = keyof typeof COLORS
 
-export const HeatRow = ({ cells, label }: { cells: string; label: string }) => {
+export const HeatRow = ({
+  cells,
+  dayStarts,
+  label,
+}: {
+  cells: string
+  /** Cells at which a day starts */
+  dayStarts: readonly number[]
+  label: string
+}) => {
   const paths: Record<Code, string> = { g: '', m: '', w: '', o: '', '-': '' }
   for (let i = 0; i < cells.length; i++) {
     const code = (cells[i] ?? '-') as Code
     paths[code] += `M${i} 0h1v1h-1Z`
   }
-  const days = Math.round(cells.length / 24)
-  const dayLines = Array.from({ length: days - 1 }, (_, i) => `M${(i + 1) * 24} 0v1`).join('')
+  const dayLines = dayStarts.map((i) => (i > 0 ? `M${i} 0v1` : '')).join('')
   return (
     <svg
       viewBox={`0 0 ${cells.length} 1`}

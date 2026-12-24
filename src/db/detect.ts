@@ -1,7 +1,8 @@
 // Detectors that turn state changes into events; each one is idempotent, so running it again
 // with the same data makes no second event.
 import { and, eq, gte, isNull, lt, notInArray } from 'drizzle-orm'
-import { signalTransition, trendTransition } from '~/core/events'
+import { thresholdsFor } from '~/core/device-rules'
+import { batteryLow, signalTransition, trendTransition } from '~/core/events'
 import { findPattern, PATTERN_DAYS } from '~/core/patterns'
 import type { Thresholds } from '~/core/score'
 import { ROOT_ROLES } from '~/core/topology'
@@ -65,10 +66,11 @@ export const detectSignal = (
     for (const device of listed(db)) {
       if (!device.online) continue
       const window = byDevice.get(device.id) ?? []
+      const limits = thresholdsFor(thresholds, device.rules)
       const transition = signalTransition(
         device.signalWeak,
         window.map((r) => r.score),
-        thresholds,
+        limits,
       )
       if (!transition) continue
       changed++
@@ -83,9 +85,33 @@ export const detectSignal = (
         deviceId: device.id,
         details: {
           value: middle ? format.value(device.protocol, middle) : null,
-          threshold: format.threshold(device.protocol, thresholds.weak),
+          threshold: format.threshold(device.protocol, limits.weak),
           minutes,
         },
+      })
+    }
+  })
+  return changed
+}
+
+/** A battery at or below `warnAt` percent, reported once until it was charged or replaced */
+export const detectBattery = (db: Db, now: number, warnAt: number) => {
+  let changed = 0
+  db.transaction((tx) => {
+    for (const device of listed(db)) {
+      if (device.battery === null) continue
+      const low = batteryLow(device.batteryLow, device.battery, warnAt)
+      if (low === device.batteryLow) continue
+      tx.update(devices).set({ batteryLow: low }).where(eq(devices.id, device.id)).run()
+      if (!low) continue
+      changed++
+      addEvent(tx, {
+        ts: now,
+        kind: 'battery',
+        type: 'battery_low',
+        protocol: device.protocol,
+        deviceId: device.id,
+        details: { percent: device.battery },
       })
     }
   })
@@ -162,7 +188,12 @@ export const detectPatterns = (
   )
   let found = 0
   for (const device of listed(db)) {
-    const pattern = findPattern(byDevice.get(device.id) ?? [], now, thresholds, hourOfDay)
+    const pattern = findPattern(
+      byDevice.get(device.id) ?? [],
+      now,
+      thresholdsFor(thresholds, device.rules),
+      hourOfDay,
+    )
     if (!pattern || reported.has(`${device.id}:${pattern.from}-${pattern.to}`)) continue
     found++
     addEvent(db, {

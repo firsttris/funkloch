@@ -2,8 +2,10 @@
 // the server validates the whole settings object and answers with what is wrong.
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { hasChannel } from '~/core/notify'
 import type { Settings } from '~/core/settings'
 import { m } from '~/paraglide/messages.js'
+import { getLocale } from '~/paraglide/runtime.js'
 import { getSettings, sendTestNotification, updateSettings } from '~/server/fn/settings'
 import { Card, CardTitle } from './ui/card'
 import { Button, Checkbox, inputClass, TextField } from './ui/field'
@@ -13,16 +15,18 @@ export const settingsQuery = queryOptions({ queryKey: ['settings'], queryFn: () 
 type Rules = Settings['rules']
 type Channels = Settings['channels']
 
-const MinutesInput = ({
+const NumberInput = ({
   label,
   value,
   min,
+  max = 1440,
   disabled,
   onChange,
 }: {
   label: string
   value: number
   min: number
+  max?: number
   disabled: boolean
   onChange: (value: number) => void
 }) => (
@@ -30,7 +34,7 @@ const MinutesInput = ({
     type="number"
     aria-label={label}
     min={min}
-    max={1440}
+    max={max}
     value={value}
     disabled={disabled}
     onChange={(event) => onChange(Number(event.target.value))}
@@ -38,11 +42,15 @@ const MinutesInput = ({
   />
 )
 
+/** Before the first channel is set up, the messages are offered in the language of the page */
+const suggested = (settings: Settings): Settings =>
+  hasChannel(settings.channels) ? settings : { ...settings, language: getLocale() }
+
 export const NotificationSettings = () => {
   const queryClient = useQueryClient()
   const { data } = useSuspenseQuery(settingsQuery)
-  const [draft, setDraft] = useState<Settings>(data.settings)
-  useEffect(() => setDraft(data.settings), [data.settings])
+  const [draft, setDraft] = useState<Settings>(() => suggested(data.settings))
+  useEffect(() => setDraft(suggested(data.settings)), [data.settings])
 
   const setRules = (rules: Partial<Rules>) =>
     setDraft((d) => ({ ...d, rules: { ...d.rules, ...rules } }))
@@ -73,7 +81,7 @@ export const NotificationSettings = () => {
           checked={rules.offline.enabled}
           onChange={(e) => setRules({ offline: { ...rules.offline, enabled: e.target.checked } })}
         >
-          <MinutesInput
+          <NumberInput
             label={m.rule_offline_minutes()}
             value={rules.offline.minutes}
             min={5}
@@ -87,7 +95,7 @@ export const NotificationSettings = () => {
           checked={rules.signal.enabled}
           onChange={(e) => setRules({ signal: { ...rules.signal, enabled: e.target.checked } })}
         >
-          <MinutesInput
+          <NumberInput
             label={m.rule_signal_minutes()}
             value={rules.signal.minutes}
             min={30}
@@ -112,6 +120,21 @@ export const NotificationSettings = () => {
           onChange={(e) => setRules({ transmit: { enabled: e.target.checked } })}
         />
         <Checkbox
+          label={m.rule_battery()}
+          checked={rules.battery.enabled}
+          onChange={(e) => setRules({ battery: { ...rules.battery, enabled: e.target.checked } })}
+        >
+          <NumberInput
+            label={m.rule_battery_percent()}
+            value={rules.battery.percent}
+            min={1}
+            max={50}
+            disabled={false}
+            onChange={(percent) => setRules({ battery: { ...rules.battery, percent } })}
+          />
+          <span className="text-foreground-subtle">%</span>
+        </Checkbox>
+        <Checkbox
           label={m.rule_topology()}
           checked={rules.topology.enabled}
           onChange={(e) => setRules({ topology: { enabled: e.target.checked } })}
@@ -120,6 +143,11 @@ export const NotificationSettings = () => {
           label={m.rule_network()}
           checked={rules.network.enabled}
           onChange={(e) => setRules({ network: { enabled: e.target.checked } })}
+        />
+        <Checkbox
+          label={m.rule_weekly()}
+          checked={draft.report.enabled}
+          onChange={(e) => setDraft((d) => ({ ...d, report: { enabled: e.target.checked } }))}
         />
       </Card>
 

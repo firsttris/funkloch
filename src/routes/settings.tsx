@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+import { Download } from 'lucide-react'
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
 import { AppHeader } from '~/components/app-header'
 import { DeviceNames } from '~/components/device-names'
@@ -150,6 +151,17 @@ function SettingsPage() {
             <p className="m-0 text-xs text-foreground-subtle">
               {m.settings_database({ size: bytes(data.databaseBytes), dir: data.dataDir })}
             </p>
+            <div className="flex flex-col gap-1.5">
+              <a
+                href="/api/backup"
+                download
+                className="inline-flex min-h-10 items-center gap-2 self-start rounded-md border border-border bg-surface px-3.5 font-medium text-foreground no-underline hover:bg-track"
+              >
+                <Download aria-hidden="true" className="size-4" />
+                {m.settings_backup()}
+              </a>
+              <p className="m-0 text-xs text-foreground-subtle">{m.settings_backup_hint()}</p>
+            </div>
           </Section>
 
           <form onSubmit={onSave} className="contents">

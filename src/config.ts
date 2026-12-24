@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_PASSWORD, MIN_PASSWORD } from '~/core/auth'
 
 const flag = z
   .enum(['1', '0', 'true', 'false', ''])
@@ -40,6 +41,12 @@ export const configSchema = z.object({
     .transform((value) => (value === undefined ? undefined : Date.parse(value))),
   /** Forget the admin password at start, for a forgotten one; remove it again afterwards */
   FUNKLOCH_RESET_PASSWORD: flag,
+  /** The first admin password, so nobody else can set it at /setup; a later one stays */
+  FUNKLOCH_ADMIN_PASSWORD: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .pipe(z.string().min(MIN_PASSWORD).max(MAX_PASSWORD).optional()),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
 })
 

@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, test } from 'vitest'
 import type { DeviceInfo, Measurement } from '~/core/types'
+import { detectBattery } from './detect'
 import { mergeDevices, removeDevice } from './merge'
 import { listedDevices } from './queries'
 import { counters, devices, events, hourly, links, samples } from './schema'
-import { applyDevices, setCustomName, storeBatch, storeCounters, storeTopology } from './store'
+import { applyDevices, nameDevice, storeBatch, storeCounters, storeTopology } from './store'
 import { tempDb } from './test-db'
 
 const thread = (
@@ -48,6 +49,16 @@ const row = (db: ReturnType<typeof setup>, address: string) =>
 
 const EUI = '9035eafffef3e09c'
 
+test('name and room are set apart; empty clears, undefined leaves', () => {
+  const db = setup()
+  applyDevices(db, 'thread', [thread('aaaa000000000001')], 1, false)
+  const id = row(db, 'aaaa000000000001')?.id ?? 0
+  nameDevice(db, id, { name: 'Fenster', room: ' Bad ' })
+  expect(row(db, 'aaaa000000000001')).toMatchObject({ customName: 'Fenster', room: 'Bad' })
+  nameDevice(db, id, { name: '' })
+  expect(row(db, 'aaaa000000000001')).toMatchObject({ customName: null, room: 'Bad' })
+})
+
 describe('a device under a new address with the same EUI-64', () => {
   test('takes over the old entry: history, own name, no second device', () => {
     const db = setup()
@@ -60,7 +71,7 @@ describe('a device under a new address with the same EUI-64', () => {
     )
     const old = row(db, 'aaaa000000000001')
     if (!old) throw new Error('missing')
-    setCustomName(db, old.id, 'Fenster Bad')
+    nameDevice(db, old.id, { name: 'Fenster Bad' })
     storeBatch(db, [sample('aaaa000000000001', 10)], [])
 
     applyDevices(db, 'thread', [thread('bbbb000000000002', EUI)], 20, false)
@@ -89,7 +100,7 @@ describe('a device under a new address with the same EUI-64', () => {
     const old = row(db, 'aaaa000000000001')
     const fresh = row(db, 'bbbb000000000002')
     if (!old || !fresh) throw new Error('missing')
-    setCustomName(db, old.id, 'Fenster Bad')
+    nameDevice(db, old.id, { name: 'Fenster Bad' })
     storeBatch(db, [sample('aaaa000000000001', 10), sample('bbbb000000000002', 30)], [])
 
     applyDevices(db, 'thread', [thread('bbbb000000000002', EUI)], 40, false)
@@ -202,6 +213,18 @@ describe('mergeDevices', () => {
       { from: fresh, to: router },
     ])
     expect(db.select({ id: events.deviceId }).from(events).all()).toEqual([{ id: fresh }])
+  })
+
+  test('a low battery that was reported is not reported again after the merge', () => {
+    const db = setup()
+    applyDevices(db, 'thread', [thread('aaaa000000000001'), thread('bbbb000000000002')], 1, false)
+    storeBatch(db, [{ ...sample('aaaa000000000001', 10), battery: 10 }], [])
+    expect(detectBattery(db, 20, 15)).toBe(1)
+    const old = row(db, 'aaaa000000000001')?.id as number
+    const fresh = row(db, 'bbbb000000000002')?.id as number
+    mergeDevices(db, old, fresh)
+    expect(row(db, 'bbbb000000000002')?.battery).toBe(10)
+    expect(detectBattery(db, 30, 15)).toBe(0)
   })
 
   test('refuses devices of different protocols and a device with itself', () => {

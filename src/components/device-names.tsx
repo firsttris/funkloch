@@ -3,11 +3,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { roleLabel } from '~/components/labels'
+import { roomsOf } from '~/core/device-list'
 import type { Role } from '~/core/types'
 import { cn } from '~/lib/cn'
 import { ago } from '~/lib/format'
 import { m } from '~/paraglide/messages.js'
 import { type getSettingsPage, hideDevice, mergeDevice, renameDevice } from '~/server/fn/admin'
+import { RoomInput } from './room-field'
 import { Button, inputClass } from './ui/field'
 
 type Device = Awaited<ReturnType<typeof getSettingsPage>>['devices'][number]
@@ -24,7 +26,7 @@ const useRefresh = () => {
 
 export const DeviceNames = ({ devices, now }: { devices: readonly Device[]; now: number }) => (
   <div className="overflow-x-auto">
-    <table className="w-full min-w-[880px] border-collapse text-[13px]">
+    <table className="w-full min-w-[1020px] border-collapse text-[13px]">
       <thead>
         <tr className="text-left text-xs text-foreground-subtle">
           <th scope="col" className="py-2 font-medium">
@@ -37,7 +39,7 @@ export const DeviceNames = ({ devices, now }: { devices: readonly Device[]; now:
             {m.detail_address()}
           </th>
           <th scope="col" className="py-2 font-medium">
-            {m.settings_names()}
+            {m.settings_names_and_rooms()}
           </th>
           <th scope="col" className="py-2 font-medium">
             {m.settings_actions()}
@@ -50,6 +52,7 @@ export const DeviceNames = ({ devices, now }: { devices: readonly Device[]; now:
             key={device.id}
             device={device}
             now={now}
+            rooms={roomsOf(devices)}
             others={devices.filter((d) => d.protocol === device.protocol && d.id !== device.id)}
           />
         ))}
@@ -61,19 +64,22 @@ export const DeviceNames = ({ devices, now }: { devices: readonly Device[]; now:
 const NameRow = ({
   device,
   now,
+  rooms,
   others,
 }: {
   device: Device
   now: number
+  rooms: readonly string[]
   others: readonly Device[]
 }) => {
   const refresh = useRefresh()
   const [name, setName] = useState(device.customName ?? '')
+  const [room, setRoom] = useState(device.room ?? '')
   const rename = useMutation({
-    mutationFn: () => renameDevice({ data: { id: device.id, name } }),
+    mutationFn: () => renameDevice({ data: { id: device.id, name, room } }),
     onSuccess: refresh,
   })
-  const changed = name.trim() !== (device.customName ?? '')
+  const changed = name.trim() !== (device.customName ?? '') || room.trim() !== (device.room ?? '')
   return (
     <tr className="border-t border-border-subtle">
       <td className="py-2 pr-3">
@@ -100,6 +106,13 @@ const NameRow = ({
             placeholder={device.name}
             onChange={(event) => setName(event.target.value)}
             className={cn(inputClass, 'w-full max-w-64')}
+          />
+          <RoomInput
+            rooms={rooms}
+            aria-label={m.room_for({ name: device.name })}
+            value={room}
+            onChange={(event) => setRoom(event.target.value)}
+            className={cn(inputClass, 'w-32')}
           />
           <Button type="submit" disabled={!changed || rename.isPending}>
             {m.settings_save()}

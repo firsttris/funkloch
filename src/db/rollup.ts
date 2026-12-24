@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm'
 import { INTERVAL_WINDOW, offlineMinutes, typicalInterval } from '~/core/reachability'
 import { completeHours, hourStart, rollupHour } from '~/core/rollup'
 import { HOUR } from '~/core/types'
@@ -72,27 +72,38 @@ export const rollupOneHour = (db: Db, hour: number) => {
   })
 }
 
-/** The usual message interval of every device, from its samples of the last 7 days. */
-export const refreshIntervals = (db: Db, now: number) => {
-  const rows = db
-    .select({ deviceId: samples.deviceId, ts: samples.ts })
-    .from(samples)
-    .where(gte(samples.ts, now - INTERVAL_WINDOW))
+/** The devices whose interval a tick refreshes; one slot per minute goes round them all in an hour */
+export const INTERVAL_SLOTS = 60
+
+/**
+ * The usual message interval, from the samples of the last 7 days. With a slot only for the
+ * devices in it: for all of them at once it reads half a million rows and holds up the server.
+ */
+export const refreshIntervals = (db: Db, now: number, slot?: number) => {
+  const ids = db
+    .select({ id: devices.id })
+    .from(devices)
+    .where(isNull(devices.removedAt))
     .all()
-  const byDevice = Map.groupBy(rows, (r) => r.deviceId)
-  db.transaction((tx) => {
-    for (const [deviceId, list] of byDevice) {
-      tx.update(devices)
-        .set({ typicalInterval: typicalInterval(list.map((r) => r.ts)) })
-        .where(eq(devices.id, deviceId))
-        .run()
-    }
-  })
+    .map((d) => d.id)
+    .filter((id) => slot === undefined || id % INTERVAL_SLOTS === slot)
+  for (const id of ids) {
+    const timestamps = db
+      .select({ ts: samples.ts })
+      .from(samples)
+      .where(and(eq(samples.deviceId, id), gte(samples.ts, now - INTERVAL_WINDOW)))
+      .values()
+      .map(([ts]) => ts)
+    if (timestamps.length === 0) continue
+    db.update(devices)
+      .set({ typicalInterval: typicalInterval(timestamps) })
+      .where(eq(devices.id, id))
+      .run()
+  }
 }
 
 /**
- * Rolls up every complete hour since the last run, at most as far back as raw samples are kept,
- * then refreshes the message intervals. Safe to run any time; it catches up after a restart.
+ * Rolls up every complete hour since the last run, at most as far back as raw samples are kept. Safe to run any time; it catches up after a restart.
  */
 export const rollupPending = (db: Db, now: number, maxBack = 14 * 24 * HOUR) => {
   const last = getSetting<number>(db, LAST_ROLLUP)
@@ -108,7 +119,6 @@ export const rollupPending = (db: Db, now: number, maxBack = 14 * 24 * HOUR) => 
   for (const hour of hours) rollupOneHour(db, hour)
   const lastHour = hours.at(-1)
   if (lastHour !== undefined) setSetting(db, LAST_ROLLUP, lastHour)
-  refreshIntervals(db, now)
   return hours.length
 }
 

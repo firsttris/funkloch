@@ -55,14 +55,16 @@ export const trendColor: Record<Trend, string> = {
 export const KIND_TONE: Record<string, string> = {
   offline: 'bg-track text-foreground',
   signal: 'bg-weak-bg text-weak',
+  battery: 'bg-weak-bg text-weak',
   topology: 'bg-thread-bg text-thread',
   network: 'bg-track text-foreground-muted',
+  note: 'bg-primary text-primary-foreground',
 }
 
 export const eventColor = (event: { kind: string; type: string }) =>
   event.type === 'offline'
     ? 'bg-offline'
-    : event.kind === 'signal' &&
+    : (event.kind === 'signal' || event.kind === 'battery') &&
         event.type !== 'signal_recovered' &&
         event.type !== 'tx_errors_normal'
       ? 'bg-weak'

@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 import { z } from 'zod'
 import { AppHeader } from '~/components/app-header'
 import { DeviceLinks } from '~/components/device-links'
+import { DeviceRulesCard } from '~/components/device-rules-card'
 import { DeviceTitle } from '~/components/device-title'
 import { KpiCard } from '~/components/kpi-card'
 import {
@@ -24,6 +25,7 @@ import {
 } from '~/components/labels'
 import { MessagesChart } from '~/components/messages-chart'
 import { NotFound } from '~/components/not-found'
+import { NoteCard, NoteLink } from '~/components/note-card'
 import { ProtocolBadge } from '~/components/protocol-badge'
 import { protocolStyle } from '~/components/protocol-style'
 import { RouterFindingCard } from '~/components/router-finding-card'
@@ -111,8 +113,8 @@ function DevicePage() {
   const from = data.now - { '24h': 1, '7d': 7, '30d': 30 }[data.range] * 86_400_000
   const below = data.current && data.weakRaw !== null && data.current.raw < data.weakRaw
   const markers = data.events
-    .filter((e) => e.ts >= from && (e.kind === 'offline' || e.kind === 'topology'))
-    .map((e) => ({ ts: e.ts, label: eventTitle(e) }))
+    .filter((e) => e.ts >= from && ['offline', 'topology', 'note'].includes(e.kind))
+    .map((e) => ({ ts: e.ts, label: e.kind === 'note' ? eventDetail(e) : eventTitle(e) }))
 
   return (
     <div className="min-h-screen">
@@ -133,6 +135,8 @@ function DevicePage() {
             name={device.name}
             customName={device.customName}
             networkName={device.networkName}
+            room={device.room}
+            rooms={data.rooms}
           />
           <div className="flex flex-wrap items-center gap-2">
             {protocol ? <ProtocolBadge protocol={device.protocol} label={protocol.label} /> : null}
@@ -148,6 +152,10 @@ function DevicePage() {
                     trend: trendLabel(data.trend),
                   })}
             </Badge>
+            {device.room ? <Badge>{device.room}</Badge> : null}
+            {device.rules.mode !== 'normal' ? (
+              <Badge>{device.rules.mode === 'muted' ? m.badge_muted() : m.badge_ignored()}</Badge>
+            ) : null}
           </div>
           {device.unverifiedSince !== null ? (
             <p role="note" className="m-0 max-w-3xl text-[13px] text-foreground-muted">
@@ -324,6 +332,15 @@ function DevicePage() {
           <DeviceLinks data={data} />
         </div>
 
+        <DeviceRulesCard
+          key={`rules-${device.id}`}
+          id={device.id}
+          rules={device.rules}
+          general={data.general}
+        />
+
+        <NoteCard key={`note-${device.id}`} deviceId={device.id} />
+
         <Card className="px-[18px] pt-4 pb-2">
           <CardTitle className="mb-1.5">{m.events_title()}</CardTitle>
           {data.events.length === 0 ? (
@@ -344,7 +361,8 @@ function DevicePage() {
                   </span>
                   <span>
                     <strong className="font-semibold">{eventTitle(event)}</strong>{' '}
-                    <span className="text-foreground-subtle">{eventDetail(event)}</span>
+                    <span className="text-foreground-subtle">{eventDetail(event)}</span>{' '}
+                    {event.kind === 'note' ? <NoteLink id={event.id} /> : null}
                   </span>
                 </li>
               ))}

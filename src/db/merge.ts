@@ -12,7 +12,7 @@ type Conn = Db | Tx
 /**
  * Moves everything of device `fromId` to `intoId` and deletes `fromId`. Where both have a row for
  * the same moment (a sample, an hour, a link of one snapshot) the one of `intoId` stays. The own
- * name, first and last message, battery and usual interval go over where `intoId` has none.
+ * name, room and rules, first and last message, battery and usual interval go over where `intoId` has none.
  */
 export const mergeDevices = (db: Conn, fromId: number, intoId: number) => {
   if (fromId === intoId) return false
@@ -29,12 +29,16 @@ export const mergeDevices = (db: Conn, fromId: number, intoId: number) => {
   db.update(devices)
     .set({
       customName: into.customName ?? from.customName,
+      room: into.room ?? from.room,
+      rules: into.rules ?? from.rules,
       firstSeen: Math.min(into.firstSeen, from.firstSeen),
       lastSeen:
         into.lastSeen === null || from.lastSeen === null
           ? (into.lastSeen ?? from.lastSeen)
           : Math.max(into.lastSeen, from.lastSeen),
       battery: into.battery ?? from.battery,
+      // The level goes over, so what was reported does too; a full battery clears it at the next check
+      batteryLow: into.batteryLow || from.batteryLow,
       typicalInterval: into.typicalInterval ?? from.typicalInterval,
       hardwareAddress: into.hardwareAddress ?? from.hardwareAddress,
     })

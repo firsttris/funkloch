@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { eq, lt, ne } from 'drizzle-orm'
 import {
   clearedSessionCookie,
-  forwardedClient,
+  clientOf,
   isHttps,
   isSameOrigin,
   parseCookies,
@@ -33,6 +33,18 @@ export const setAdminPassword = async (db: Db, password: string) =>
 export const verifyAdminPassword = async (db: Db, password: string) => {
   const admin = getSetting<Admin>(db, ADMIN_KEY)
   return admin ? Bun.password.verify(password, admin.hash) : false
+}
+
+/**
+ * The password from the environment, for an install nobody else can claim before its owner opens
+ * it. Only the first one: a password that is already set stays.
+ */
+export const setInitialPassword = (db: Db, password: string) => {
+  if (hasAdmin(db)) return false
+  setSetting(db, ADMIN_KEY, {
+    hash: Bun.password.hashSync(password, { algorithm: 'argon2id' }),
+  })
+  return true
 }
 
 /** Forgets the password and every session, so the next visit sets a new password (/setup) */
@@ -76,7 +88,7 @@ export const deleteOtherSessions = (db: Db, token: string | undefined) =>
     .where(token ? ne(sessions.tokenHash, hashToken(token)) : undefined)
     .run()
 
-const PUBLIC = [/^\/login$/, /^\/setup$/, /^\/healthz$/, /^\/favicon\.svg$/, /^\/assets\//]
+const PUBLIC = [/^\/login$/, /^\/setup$/, /^\/(healthz|readyz)$/, /^\/favicon\.svg$/, /^\/assets\//]
 const DEV_ONLY = [/^\/@/, /^\/src\//, /^\/node_modules\//, /^\/__/]
 
 const redirect = (location: string, cookie?: string) =>
@@ -119,9 +131,14 @@ const wantsPage = (request: Request) =>
 /** Failed logins per client address, in memory; a restart forgets them */
 let failures = new Map<string, readonly number[]>()
 
-const clientKey = (request: Request) => forwardedClient(request.headers.get('x-forwarded-for'))
-
-export type AuthOptions = { db: Db; enabled: boolean; dev: boolean; now?: () => number }
+export type AuthOptions = {
+  db: Db
+  enabled: boolean
+  dev: boolean
+  now?: () => number
+  /** Where the connection comes from: the client, or the proxy in front */
+  address?: string | null
+}
 
 /**
  * Runs before the app for every request. Answers the login, setup and logout forms, refuses
@@ -160,10 +177,11 @@ export const handleAuth = async (
   if (path === '/auth/login' && request.method === 'POST') {
     const form = await request.formData()
     const next = safeRedirect(String(form.get('next') ?? '/'))
-    const key = clientKey(request)
+    const key = clientOf(request.headers.get('x-forwarded-for'), options.address ?? null)
     if (throttled(failures.get(key) ?? [], now)) return redirect('/login?error=throttled')
+    // Counted before the slow check, so attempts sent at the same time do not all pass the limit
+    failures = pruneFailures(failures, now).set(key, recordFailure(failures.get(key) ?? [], now))
     if (!(await verifyAdminPassword(db, String(form.get('password') ?? '')))) {
-      failures = pruneFailures(failures, now).set(key, recordFailure(failures.get(key) ?? [], now))
       return redirect(`/login?error=wrong&next=${encodeURIComponent(next)}`)
     }
     failures.delete(key)

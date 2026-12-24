@@ -14,8 +14,9 @@ no cloud.
 
 | Page | What is on it |
 |---|---|
-| **Devices** | traffic light, signal, 24 h or 7 day sparkline, 72 h trend, last seen and parent of every device, worst first; key figures and the 2.4 GHz energy scan |
-| **Device** | raw value chart (LQI for Zigbee, RSSI for Thread and Wi-Fi) for 24 hours, 7 or 30 days, messages per hour, parent changes, connections and events |
+| **Devices** | traffic light, signal, battery, 24 h or 7 day sparkline, 72 h trend, last seen and parent of every device, worst first, with a search, a room filter and every column sortable; key figures and the 2.4 GHz energy scan |
+| **Note** | the signal of every device before and after [something you changed](notifications.md#notes-did-it-help) |
+| **Device** | raw value chart (LQI for Zigbee, RSSI for Thread and Wi-Fi) for 24 hours, 7 or 30 days, messages per hour, parent changes, connections, events and [rules for this device](notifications.md#rules-for-a-single-device) |
 | **Network map** | the mesh from the latest Zigbee network map, Thread diagnostics or Matter neighbor tables as a tree: routers below the coordinator or border router, Wi-Fi devices below their access point, their devices listed under them; search, problems only, a device's way to the root lit up, older snapshots |
 | **Heatmap** | every device by hour over 7 or 30 days, recurring weak hours and slow declines |
 | **Events** | offline and back, weak signal, falling trend, parent and role changes, new and removed devices, noisy channel; CSV export and notification rules |
@@ -34,3 +35,9 @@ Try it without a network of your own:
 ```bash
 docker run --rm -p 8090:8090 -e FUNKLOCH_DEMO=1 tristanteu/funkloch
 ```
+
+## Rooms
+
+Give a device a room, or a floor, with the pencil next to its name, or for all devices under
+**Settings → Device names**. The device list and the heatmap can then be filtered by room, and the
+search finds it. The networks do not know rooms, so Funkloch cannot read them from there.

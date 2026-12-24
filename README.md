@@ -36,7 +36,7 @@ Border Router or your Matter server; read-only, no cloud, open source.
 
 > [!WARNING]
 > **Set the password right after the first start:** until the admin password is set, anyone who reaches port 8090
-> can set it. Don't open the port itself to the internet; put Funkloch behind a reverse proxy on its own sub-domain
+> can set it (or start with `FUNKLOCH_ADMIN_PASSWORD`). Don't open the port itself to the internet; put Funkloch behind a reverse proxy on its own sub-domain
 > (see [Behind a reverse proxy](https://firsttris.github.io/funkloch/installation.html#behind-a-reverse-proxy)).
 
 ## Why Funkloch?
@@ -64,13 +64,13 @@ Briefly per area; the details are on the linked page of the [documentation](http
 
 | Area | What Funkloch does |
 |---|---|
-| 📶 [Device list](https://firsttris.github.io/funkloch/signal.html#traffic-light) | Traffic light per device from the median of the last hour, sparkline of 24 hours or 7 days, 72-hour trend, last seen and the parent it is connected through; worst devices first, filter by protocol; 2.4 GHz energy scan per channel 11–26 |
-| 📈 [Device history](https://firsttris.github.io/funkloch/signal.html) | Raw value chart (LQI or RSSI) with every message for 24 hours, hourly median with min–max band for 7 and 30 days, offline stretches and the weak threshold; messages per hour, parent changes, connections, events; a name of your own per device |
+| 📶 [Device list](https://firsttris.github.io/funkloch/signal.html#traffic-light) | Traffic light per device from the median of the last hour, sparkline of 24 hours or 7 days, 72-hour trend, last seen and the parent it is connected through; battery level; worst devices first, sortable by column, search, filter by protocol and room; 2.4 GHz energy scan per channel 11–26 |
+| 📈 [Device history](https://firsttris.github.io/funkloch/signal.html) | Raw value chart (LQI or RSSI) with every message for 24 hours, hourly median with min–max band for 7 and 30 days, offline stretches and the weak threshold; messages per hour, parent changes, connections, events; a name and rules of your own per device (muted, ignored, other limits) |
 | 🕸️ [Network map](https://firsttris.github.io/funkloch/repeaters.html#how-the-way-to-the-root-is-drawn) | Zigbee mesh, Thread network and Wi-Fi access points as a tree with signal bars on every link; search, "problems only", a device's way to the coordinator lit up, older snapshots to compare; bottlenecks drawn thick, with where a router in between would help |
 | 📡 [Repeaters](https://firsttris.github.io/funkloch/repeaters.html) | Which devices connect through a new Zigbee or Thread router, since when, and whether their signal got better; a router check on each router's page: how many devices use it, how strong its way to the coordinator is, whether others already cover its area |
 | 🗓️ [Heatmap](https://firsttris.github.io/funkloch/signal.html#recurring-patterns) | Every device by hour over 7 or 30 days, with recurring weak hours (the socket that drops every evening) and slow declines pointed out |
 | 🧵 [Thread](https://firsttris.github.io/funkloch/thread.html) | Topology and RSSI from the OTBR REST API, router names from their diagnostics, transmit errors from the MAC counters with a warning from 5 % a day; a device under a new extended address keeps its history when the border router reports its EUI-64, otherwise **Settings → Device names** merges the old entry into the new one or removes it; children of a router that does not answer the diagnostics show *Status unknown* instead of going offline |
-| 🔔 [Events and notifications](https://firsttris.github.io/funkloch/notifications.html) | Offline and back, status unknown, below threshold, falling trend, recurring pattern, transmit errors, parent or role change, new or removed device, new network address, bridge offline, noisy channel; CSV export; ntfy, webhook (JSON) or MQTT with a wait time, in German or English |
+| 🔔 [Events and notifications](https://firsttris.github.io/funkloch/notifications.html) | Offline and back, status unknown, below threshold, falling trend, recurring pattern, transmit errors, low battery, parent or role change, new or removed device, new network address, bridge offline, noisy channel; CSV export; notes on what you changed with a before and after comparison; ntfy, webhook (JSON) or MQTT with a wait time, one message when many devices fail at once that names the router they are behind, a weekly report, in German or English |
 
 Also: one admin password ([argon2](https://firsttris.github.io/funkloch/installation.html#first-start)) with
 sessions in the database, [one SQLite file](https://firsttris.github.io/funkloch/installation.html#backup-and-data)
@@ -265,7 +265,7 @@ network under [Recording fixtures](https://firsttris.github.io/funkloch/recordin
 | `src/db` | Drizzle schema, migrations, storing observations, queries |
 | `src/jobs` | The scheduler: reachability and signal every minute, rollup and trend hourly, retention and patterns at 3 a.m. |
 | `src/server` | Runtime (adapters to ingest to database), login, live updates (SSE), notifications, the pages' data |
-| `src/routes` | The pages and `/healthz`, `/api/live`, `/api/events.csv` |
+| `src/routes` | The pages and `/healthz`, `/readyz`, `/api/backup`, `/api/live`, `/api/events.csv` |
 | `src/demo` | The demo network |
 | `docs` | The documentation, built with Zensical |
 

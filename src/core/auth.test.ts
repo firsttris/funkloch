@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   clearedSessionCookie,
-  forwardedClient,
+  clientOf,
   isHttps,
   isSameOrigin,
   parseCookies,
@@ -112,12 +112,16 @@ describe('cookies', () => {
   })
 })
 
-describe('forwardedClient', () => {
+describe('clientOf', () => {
   test('is the entry the proxy appended, not one the client sent', () => {
-    expect(forwardedClient('1.2.3.4, 10.0.0.9')).toBe('10.0.0.9')
-    expect(forwardedClient('10.0.0.9')).toBe('10.0.0.9')
-    expect(forwardedClient(null)).toBe('local')
-    expect(forwardedClient('')).toBe('local')
+    expect(clientOf('1.2.3.4, 10.0.0.9', '172.17.0.1')).toBe('10.0.0.9')
+    expect(clientOf('10.0.0.9', null)).toBe('10.0.0.9')
+  })
+
+  test('is the address of the connection without a proxy', () => {
+    expect(clientOf(null, '192.168.1.20')).toBe('192.168.1.20')
+    expect(clientOf('', '192.168.1.20')).toBe('192.168.1.20')
+    expect(clientOf(null, null)).toBe('local')
   })
 })
 

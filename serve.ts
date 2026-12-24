@@ -5,7 +5,8 @@ import { join, normalize } from 'node:path'
 const clientDir = join(import.meta.dir, 'dist/client')
 const { default: app } = (await import(join(import.meta.dir, 'dist/server/server.js'))) as {
   default: {
-    fetch: (request: Request) => Response | Promise<Response>
+    fetch: (request: Request, address: string | null) => Response | Promise<Response>
+    compress: (request: Request, response: Response, asset?: string) => Promise<Response>
     stop: () => Promise<void>
   }
 }
@@ -19,13 +20,14 @@ const decodePath = (pathname: string) => {
   }
 }
 
+/** The file and its one name below the client folder: "/assets//a.js" is "/assets/a.js" */
 const staticFile = async (pathname: string) => {
   const decoded = decodePath(pathname)
   if (decoded === null) return null
   const path = normalize(join(clientDir, decoded))
   if (!path.startsWith(clientDir) || pathname === '/') return null
   const file = Bun.file(path)
-  return (await file.exists()) ? file : null
+  return (await file.exists()) ? { file, name: path.slice(clientDir.length) } : null
 }
 
 const port = Number(process.env.PORT ?? 8090)
@@ -33,16 +35,22 @@ const port = Number(process.env.PORT ?? 8090)
 const server = Bun.serve({
   port,
   idleTimeout: 0, // the SSE stream stays open
-  async fetch(request) {
+  async fetch(request, connection) {
     const { pathname } = new URL(request.url)
-    const file = await staticFile(pathname)
-    if (file) {
-      const immutable = pathname.startsWith('/assets/')
-      return new Response(file, {
-        headers: immutable ? { 'cache-control': 'public, max-age=31536000, immutable' } : {},
+    const found = await staticFile(pathname)
+    if (found) {
+      const { file, name } = found
+      const immutable = name.startsWith('/assets/')
+      const response = new Response(file, {
+        headers: {
+          'content-type': file.type,
+          ...(immutable ? { 'cache-control': 'public, max-age=31536000, immutable' } : {}),
+        },
       })
+      return app.compress(request, response, immutable ? name : undefined)
     }
-    return app.fetch(request)
+    const response = await app.fetch(request, connection.requestIP(request)?.address ?? null)
+    return app.compress(request, response)
   },
 })
 

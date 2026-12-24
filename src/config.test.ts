@@ -25,6 +25,11 @@ describe('loadConfig', () => {
     expect(config.FUNKLOCH_DEMO).toBe(true)
   })
 
+  test('a first password that is too short stops the start', () => {
+    expect(loadConfig({ FUNKLOCH_ADMIN_PASSWORD: '' }).FUNKLOCH_ADMIN_PASSWORD).toBeUndefined()
+    expect(() => loadConfig({ FUNKLOCH_ADMIN_PASSWORD: 'short' })).toThrow(/ADMIN_PASSWORD/)
+  })
+
   test('the demo can stand still at a moment given as ISO time', () => {
     expect(loadConfig({}).FUNKLOCH_DEMO_NOW).toBeUndefined()
     expect(loadConfig({ FUNKLOCH_DEMO_NOW: '' }).FUNKLOCH_DEMO_NOW).toBeUndefined()

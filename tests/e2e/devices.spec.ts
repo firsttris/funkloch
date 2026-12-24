@@ -43,6 +43,50 @@ test.describe('device list', () => {
     await expect(plug).toContainText('Heimnetz · 22:33')
   })
 
+  test('is searched and sorted through the URL', async ({ page }) => {
+    await page.goto('/')
+    const rows = page.getByTestId('device-row')
+    await page.getByRole('searchbox', { name: 'Gerät suchen' }).fill('aqara keller')
+    await expect(page).toHaveURL(/q=aqara/)
+    await expect(rows.first()).toContainText('Keller')
+    await expect(rows.filter({ hasText: 'Türsensor Garage' })).toHaveCount(0)
+    await page.getByRole('searchbox', { name: 'Gerät suchen' }).fill('')
+    await expect(rows).toHaveCount(DEVICES)
+
+    await page.getByRole('button', { name: 'Batterie', exact: true }).click()
+    await expect(page).toHaveURL(/sort=battery/)
+    await expect(page.getByRole('columnheader', { name: 'Batterie' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    await expect(rows.first()).toContainText('Taster Bad')
+    await expect(rows.first()).toContainText('12 %')
+    await page.reload()
+    await expect(rows.first()).toContainText('Taster Bad')
+  })
+
+  test('an ignored device is no problem any more and last in the list', async ({ page }) => {
+    await page.goto('/')
+    const row = page.getByTestId('device-row').filter({ hasText: 'Taster Bad' })
+    await row.getByRole('link').click()
+    const mode = page.getByLabel('Überwachung')
+    const save = page.getByRole('button', { name: 'Regeln speichern' })
+    await expect(async () => {
+      await mode.selectOption('ignored')
+      await expect(save).toBeEnabled({ timeout: 500 })
+    }).toPass()
+    await save.click()
+    await expect(page.getByText('Ignoriert', { exact: true })).toBeVisible()
+    await page.getByRole('link', { name: 'Geräte', exact: true }).first().click()
+    await expect(page.getByTestId('device-row').last()).toContainText('Taster Bad')
+
+    // The other tests share this demo
+    await row.getByRole('link').click()
+    await mode.selectOption('normal')
+    await save.click()
+    await expect(page.getByText('Ignoriert', { exact: true })).toHaveCount(0)
+  })
+
   test('switches the sparkline range', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('radio', { name: '7 Tage' }).click()
@@ -118,6 +162,10 @@ test.describe('device detail', () => {
     await page.getByRole('link', { name: 'Alle Geräte' }).click()
     await expect(page.getByTestId('device-row')).toHaveCount(DEVICES)
   })
+})
+
+test('readyz answers when every network is connected', async ({ request }) => {
+  expect((await request.get('/readyz')).status()).toBe(200)
 })
 
 test('healthz reports the demo adapters', async ({ request }) => {

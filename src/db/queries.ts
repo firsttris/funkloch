@@ -1,6 +1,6 @@
 // Reads for the pages. The shaping into rows and numbers is done by the pure functions in
 // src/core; these only fetch.
-import { and, asc, desc, eq, gte, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, notInArray, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { hourStart } from '~/core/rollup'
 import { median } from '~/core/stats'
@@ -89,20 +89,47 @@ export const parentNames = (db: Db) => {
   return new Map(rows.map((r) => [r.fromId, displayName(r)]))
 }
 
-export const latestSamples = (db: Db) =>
-  new Map(
+/** Device id → its parent, from the last snapshot of a protocol up to `ts` */
+export const parentsAt = (db: Db, protocol: string, ts: number) => {
+  const snapshot = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(and(eq(snapshots.protocol, protocol), lte(snapshots.ts, ts)))
+    .orderBy(desc(snapshots.ts))
+    .limit(1)
+    .get()
+  if (!snapshot) return new Map<number, number>()
+  return new Map(
     db
-      .all<{
-        device_id: number
-        raw: number
-        lqi: number | null
-        rssi: number | null
-        ts: number
-      }>(sql`
-        select s.device_id, s.raw, s.lqi, s.rssi, s.ts from samples s
-        join (select device_id, max(ts) ts from samples group by device_id) m
-          on m.device_id = s.device_id and m.ts = s.ts`)
-      .map((r) => [r.device_id, r]),
+      .select({ from: links.fromId, to: links.toId })
+      .from(links)
+      .where(and(eq(links.snapshotId, snapshot.id), eq(links.parent, true)))
+      .all()
+      .map((l) => [l.from, l.to]),
+  )
+}
+
+type LatestSample = { raw: number; lqi: number | null; rssi: number | null; ts: number }
+
+/**
+ * The newest reading of a device. One lookup per device in the primary key instead of a
+ * `group by device_id`, which reads the whole index: a million readings in two weeks.
+ */
+export const latestSample = (db: Db, deviceId: number) =>
+  db
+    .select({ raw: samples.raw, lqi: samples.lqi, rssi: samples.rssi, ts: samples.ts })
+    .from(samples)
+    .where(eq(samples.deviceId, deviceId))
+    .orderBy(desc(samples.ts))
+    .limit(1)
+    .get()
+
+export const latestSamples = (db: Db, deviceIds: readonly number[]) =>
+  new Map(
+    deviceIds.flatMap((id): [number, LatestSample][] => {
+      const sample = latestSample(db, id)
+      return sample ? [[id, sample]] : []
+    }),
   )
 
 export const deviceById = (db: Db, id: number) =>
@@ -193,6 +220,26 @@ export const eventsOf = (db: Db, deviceId: number, limit = 20) =>
     .orderBy(desc(events.ts), desc(events.id))
     .limit(limit)
     .all()
+
+/** The newest events of a device, and every note since `from`: it marks its moment in the chart */
+export const eventsWithNotes = (db: Db, deviceId: number, from: number) => {
+  const newest = eventsOf(db, deviceId)
+  const shown = newest.map((e) => e.id)
+  const olderNotes = db
+    .select()
+    .from(events)
+    .where(
+      and(
+        eq(events.deviceId, deviceId),
+        eq(events.kind, 'note'),
+        gte(events.ts, from),
+        notInArray(events.id, shown),
+      ),
+    )
+    .orderBy(desc(events.ts), desc(events.id))
+    .all()
+  return [...newest, ...olderNotes]
+}
 
 export const samplesSince = (db: Db, deviceId: number, from: number) =>
   db
