@@ -37,6 +37,8 @@ export const devices = sqliteTable(
     signalWeak: integer('signal_weak', { mode: 'boolean' }).notNull().default(false),
     /** The transmit error rate is above the warning rate (the last event said so) */
     txErrorsHigh: integer('tx_errors_high', { mode: 'boolean' }).notNull().default(false),
+    /** The battery is at or below the warning level (the last event said so) */
+    batteryLow: integer('battery_low', { mode: 'boolean' }).notNull().default(false),
     /** Trend at the last hourly check: down, flat, up or none */
     trend: text('trend'),
     /** Median gap between messages over 7 days, refreshed by the hourly job */
@@ -151,7 +153,7 @@ export const events = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     ts: integer('ts').notNull(),
-    /** offline | signal | topology | network */
+    /** An EventKind (core/events.ts) */
     kind: text('kind').notNull(),
     /** e.g. offline, online, device_added, device_removed, bridge_offline */
     type: text('type').notNull(),

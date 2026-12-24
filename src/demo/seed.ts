@@ -4,7 +4,13 @@ import { DEFAULT_SETTINGS } from '~/core/settings'
 import { DAY, HOUR, MINUTE } from '~/core/types'
 import { storeChannelScan, storeNetworkChannel } from '~/db/channels'
 import type { Db } from '~/db/client'
-import { detectPatterns, detectSignal, detectTrends, detectTxErrors } from '~/db/detect'
+import {
+  detectBattery,
+  detectPatterns,
+  detectSignal,
+  detectTrends,
+  detectTxErrors,
+} from '~/db/detect'
 import { checkReachability } from '~/db/reachability'
 import { applyRetention } from '~/db/retention'
 import { rollupPending } from '~/db/rollup'
@@ -94,5 +100,6 @@ export const seedDemo = (db: Db, now: number) => {
     DEFAULT_SETTINGS.rules.signal.minutes,
     signalFormat,
   )
+  detectBattery(db, now, DEFAULT_SETTINGS.rules.battery.percent)
   applyRetention(db, now)
 }

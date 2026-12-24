@@ -4,7 +4,11 @@ import type { Thresholds } from './score'
 import { median } from './stats'
 import type { Trend } from './types'
 
-export type EventKind = 'offline' | 'signal' | 'topology' | 'network'
+export const EVENT_KINDS = ['offline', 'signal', 'battery', 'topology', 'network'] as const
+export type EventKind = (typeof EVENT_KINDS)[number]
+
+/** What the events page and the CSV filter by */
+export const EVENT_FILTERS = ['all', ...EVENT_KINDS] as const
 
 /** Points above the weak threshold before a weak signal counts as recovered, against flapping */
 export const SIGNAL_HYSTERESIS = 5
@@ -29,6 +33,13 @@ export const signalTransition = (
 /** A falling trend is reported once when it starts, and again only after it ended in between. */
 export const trendTransition = (before: Trend | null, now: Trend): 'trend_down' | null =>
   now === 'down' && before !== 'down' ? 'trend_down' : null
+
+/** Percent above the warning level before a battery counts as replaced; cold makes levels wobble */
+export const BATTERY_HYSTERESIS = 10
+
+/** Whether the battery is low now; between the two levels it stays as it was */
+export const batteryLow = (low: boolean, percent: number, warnAt: number) =>
+  percent <= warnAt || (low && percent < warnAt + BATTERY_HYSTERESIS)
 
 /** Devices whose parent differs between two snapshots; devices missing in either are skipped. */
 export const parentChangesBetween = (

@@ -8,12 +8,15 @@ import { HOUR, type Role, type Status, type Trend } from './types'
 export type OverviewDevice = {
   id: number
   protocol: string
+  address: string
   name: string
   model: string | null
   vendor: string | null
   role: Role
   online: boolean
   lastSeen: number | null
+  /** Percent, null without a battery or a report */
+  battery: number | null
 }
 
 export type OverviewInput = {

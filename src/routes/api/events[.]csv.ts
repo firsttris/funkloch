@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
+import { EVENT_FILTERS } from '~/core/events'
 import { getRuntime } from '~/server/runtime'
 import { eventsCsv } from '~/server/views/events'
 
 const querySchema = z.object({
-  kind: z.enum(['all', 'offline', 'signal', 'topology', 'network']).catch('all'),
+  kind: z.enum(EVENT_FILTERS).catch('all'),
   days: z.coerce
     .number()
     .pipe(z.union([z.literal(7), z.literal(30), z.literal(90)]))

@@ -2,7 +2,7 @@
 // src/server/ingest.ts decides when to call which.
 import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import { diffDevices } from '~/core/devices'
-import { parentChangesBetween } from '~/core/events'
+import { type EventKind, parentChangesBetween } from '~/core/events'
 import type { DeviceInfo, Measurement, PowerSource, Role, Topology, TxCounters } from '~/core/types'
 import type { Db } from './client'
 import { adoptHardwareMatches } from './merge'
@@ -22,7 +22,7 @@ type Conn = Db | Tx
 
 export type EventInput = {
   ts: number
-  kind: 'offline' | 'signal' | 'topology' | 'network'
+  kind: EventKind
   type: string
   protocol: string | null
   deviceId: number | null

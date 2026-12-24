@@ -3,7 +3,13 @@ import { hourStart } from '~/core/rollup'
 import type { Settings } from '~/core/settings'
 import { MINUTE } from '~/core/types'
 import type { Db } from '~/db/client'
-import { detectPatterns, detectSignal, detectTrends, detectTxErrors } from '~/db/detect'
+import {
+  detectBattery,
+  detectPatterns,
+  detectSignal,
+  detectTrends,
+  detectTxErrors,
+} from '~/db/detect'
 import { checkReachability } from '~/db/reachability'
 import { applyRetention } from '~/db/retention'
 import { rollupPending } from '~/db/rollup'
@@ -59,6 +65,7 @@ export const startScheduler = (
     run('signal', () =>
       detectSignal(db, now, current.thresholds, current.rules.signal.minutes, signalFormat),
     )
+    run('battery', () => detectBattery(db, now, current.rules.battery.percent))
     const local = new Date(now)
     const day = local.toDateString()
     if (local.getHours() === NIGHTLY_HOUR && day !== nightlyDay) {

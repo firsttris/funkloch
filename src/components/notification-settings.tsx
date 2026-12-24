@@ -15,16 +15,18 @@ export const settingsQuery = queryOptions({ queryKey: ['settings'], queryFn: () 
 type Rules = Settings['rules']
 type Channels = Settings['channels']
 
-const MinutesInput = ({
+const NumberInput = ({
   label,
   value,
   min,
+  max = 1440,
   disabled,
   onChange,
 }: {
   label: string
   value: number
   min: number
+  max?: number
   disabled: boolean
   onChange: (value: number) => void
 }) => (
@@ -32,7 +34,7 @@ const MinutesInput = ({
     type="number"
     aria-label={label}
     min={min}
-    max={1440}
+    max={max}
     value={value}
     disabled={disabled}
     onChange={(event) => onChange(Number(event.target.value))}
@@ -79,7 +81,7 @@ export const NotificationSettings = () => {
           checked={rules.offline.enabled}
           onChange={(e) => setRules({ offline: { ...rules.offline, enabled: e.target.checked } })}
         >
-          <MinutesInput
+          <NumberInput
             label={m.rule_offline_minutes()}
             value={rules.offline.minutes}
             min={5}
@@ -93,7 +95,7 @@ export const NotificationSettings = () => {
           checked={rules.signal.enabled}
           onChange={(e) => setRules({ signal: { ...rules.signal, enabled: e.target.checked } })}
         >
-          <MinutesInput
+          <NumberInput
             label={m.rule_signal_minutes()}
             value={rules.signal.minutes}
             min={30}
@@ -117,6 +119,21 @@ export const NotificationSettings = () => {
           checked={rules.transmit.enabled}
           onChange={(e) => setRules({ transmit: { enabled: e.target.checked } })}
         />
+        <Checkbox
+          label={m.rule_battery()}
+          checked={rules.battery.enabled}
+          onChange={(e) => setRules({ battery: { ...rules.battery, enabled: e.target.checked } })}
+        >
+          <NumberInput
+            label={m.rule_battery_percent()}
+            value={rules.battery.percent}
+            min={1}
+            max={50}
+            disabled={false}
+            onChange={(percent) => setRules({ battery: { ...rules.battery, percent } })}
+          />
+          <span className="text-foreground-subtle">%</span>
+        </Checkbox>
         <Checkbox
           label={m.rule_topology()}
           checked={rules.topology.enabled}

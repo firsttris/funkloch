@@ -6,11 +6,13 @@ const now = 1000 * HOUR + 30 * 60_000
 const device = (id: number, name: string, protocol = 'zigbee', online = true): OverviewDevice => ({
   id,
   protocol,
+  address: name,
   name,
   model: null,
   vendor: null,
   role: 'router',
   online,
+  battery: null,
   lastSeen: now,
 })
 const flat = (value: number, hours = 72) =>

@@ -24,6 +24,7 @@ export const overviewView = (
     range,
     channels: channelView(db),
     thresholds: settings.thresholds,
+    batteryWarnAt: settings.rules.battery.percent,
     adapters: states,
     protocols: protocolInfo(protocolIds),
     counts: overview.counts,

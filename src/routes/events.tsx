@@ -10,13 +10,12 @@ import { protocolStyle } from '~/components/protocol-style'
 import { Card, CardHeader, CardTitle } from '~/components/ui/card'
 import { ChipFilter } from '~/components/ui/chip-filter'
 import { Segmented } from '~/components/ui/segmented'
+import { EVENT_FILTERS as KINDS } from '~/core/events'
 import { cn } from '~/lib/cn'
 import { dateFormat, dayKey } from '~/lib/format'
 import { m } from '~/paraglide/messages.js'
 import { getEvents } from '~/server/fn/pages'
 import type { EventsView } from '~/server/views/events'
-
-const KINDS = ['all', 'offline', 'signal', 'topology', 'network'] as const
 
 const searchSchema = z.object({
   kind: z.enum(KINDS).catch('all').default('all'),
@@ -55,6 +54,7 @@ const KIND_COUNT: Record<(typeof KINDS)[number], (inputs: { count: number }) => 
   all: m.events_kind_all,
   offline: m.events_kind_offline,
   signal: m.events_kind_signal,
+  battery: m.events_kind_battery,
   topology: m.events_kind_topology,
   network: m.events_kind_network,
 }

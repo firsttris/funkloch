@@ -10,6 +10,7 @@ of the range and says so when there are more; the CSV has them all.
 |---|---|
 | Offline | **offline** (reported or silent), **back online**, **status unknown** (the outage of a Thread child ends because its parent router does not answer the diagnostics; like *back online*, only after a sent offline message) |
 | Signal | **below threshold** (median below *weak* for 30 minutes, back above it 5 points higher), **falling trend**, **recurring pattern**, **many transmit errors** (a Thread router fails 5 % of its frames over 24 hours, back to normal below 3 %) |
+| Battery | **battery low** (at or below the level of the rule, 15 % by default; again only after the level rose 10 points above it) |
 | Topology | **parent changed**, **role changed** (e.g. a Thread router became a child) |
 | Network | **joined**, **removed**, **new network address** (a Thread device found again by its EUI-64), **bridge offline** and **back** (Zigbee2MQTT or its broker, the border router or matterjs-server), **channel noisy** (an energy scan finds a network's own channel above −76 dBm) |
 
@@ -24,6 +25,7 @@ Under **Events → Notifications** each kind can be switched on or off:
 | Trend falling | on | |
 | Recurring pattern | on | |
 | Transmit errors | on | *back to normal* only follows a sent *many transmit errors* |
+| Battery below | on, at 15 % | the level also colours the battery in the device list |
 | Parent or role change | off | frequent in a healthy mesh |
 | Network | on | joined, removed, new address, bridge, noisy channel |
 

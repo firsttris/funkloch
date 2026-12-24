@@ -14,7 +14,7 @@ no cloud.
 
 | Page | What is on it |
 |---|---|
-| **Devices** | traffic light, signal, 24 h or 7 day sparkline, 72 h trend, last seen and parent of every device, worst first; key figures and the 2.4 GHz energy scan |
+| **Devices** | traffic light, signal, battery, 24 h or 7 day sparkline, 72 h trend, last seen and parent of every device, worst first, with a search and every column sortable; key figures and the 2.4 GHz energy scan |
 | **Device** | raw value chart (LQI for Zigbee, RSSI for Thread and Wi-Fi) for 24 hours, 7 or 30 days, messages per hour, parent changes, connections and events |
 | **Network map** | the mesh from the latest Zigbee network map, Thread diagnostics or Matter neighbor tables as a tree: routers below the coordinator or border router, Wi-Fi devices below their access point, their devices listed under them; search, problems only, a device's way to the root lit up, older snapshots |
 | **Heatmap** | every device by hour over 7 or 30 days, recurring weak hours and slow declines |

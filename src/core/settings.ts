@@ -34,6 +34,7 @@ export const settingsSchema = z
       network: rule({}),
       pattern: rule({}),
       transmit: rule({}),
+      battery: rule({ percent: z.number().int().min(1).max(50) }),
     }),
     /** Language of the notifications */
     language: z.enum(['de', 'en']),
@@ -65,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
     network: { enabled: true },
     pattern: { enabled: true },
     transmit: { enabled: true },
+    battery: { enabled: true, percent: 15 },
   },
   language: 'en',
   publicUrl: '',

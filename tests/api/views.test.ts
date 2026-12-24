@@ -283,8 +283,15 @@ describe('network', () => {
 describe('events', () => {
   test('lists the demo events, newest first, with counts per kind', () => {
     const view = eventsView(env.context, 'all', 30)
-    expect(view.counts).toMatchObject({ all: 10, offline: 3, signal: 5, topology: 2, network: 0 })
-    expect(view.events).toHaveLength(10)
+    expect(view.counts).toMatchObject({
+      all: 11,
+      offline: 3,
+      signal: 5,
+      battery: 1,
+      topology: 2,
+      network: 0,
+    })
+    expect(view.events).toHaveLength(11)
     const times = view.events.map((e) => e.ts)
     expect(times).toEqual([...times].sort((a, b) => b - a))
     expect(view.events.find((e) => e.type === 'parent_changed')?.device).toBe(
@@ -296,7 +303,7 @@ describe('events', () => {
     expect(eventsView(env.context, 'topology', 30).events.every((e) => e.kind === 'topology')).toBe(
       true,
     )
-    expect(eventsView(env.context, 'all', 7).events.length).toBeLessThanOrEqual(10)
+    expect(eventsView(env.context, 'all', 7).events.length).toBeLessThanOrEqual(11)
   })
 
   test('a list cut at its limit says so', () => {
@@ -310,7 +317,7 @@ describe('events', () => {
     const csv = eventsCsv(env.context, 'all', 30)
     const lines = csv.trim().split('\n')
     expect(lines[0]).toBe('time,kind,type,protocol,device,address,details')
-    expect(lines).toHaveLength(11)
+    expect(lines).toHaveLength(12)
     expect(csv).toContain('"{""from"":""Steckdose Wohnzimmer"",""to"":""Rollladen Schlafzimmer""}"')
   })
 })

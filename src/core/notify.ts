@@ -35,6 +35,7 @@ const RULE: Record<string, RuleKey> = {
   signal_recovered: 'signal',
   trend_down: 'trend',
   pattern: 'pattern',
+  battery_low: 'battery',
   tx_errors_high: 'transmit',
   tx_errors_normal: 'transmit',
   parent_changed: 'topology',

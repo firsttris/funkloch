@@ -57,6 +57,13 @@
       "when": 1797501222364,
       "tag": "0007_unverified",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798150047658,
+      "tag": "0008_battery_low",
+      "breakpoints": true
     }
   ]
 }

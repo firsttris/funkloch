@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import type { DeviceInfo } from '~/core/types'
 import { HOUR, MINUTE } from '~/core/types'
-import { detectSignal, detectTrends, detectTxErrors } from './detect'
+import { detectBattery, detectSignal, detectTrends, detectTxErrors } from './detect'
 import { countersOf } from './queries'
 import { applyRetention } from './retention'
 import { rollupPending } from './rollup'
@@ -55,6 +55,25 @@ const types = (db: ReturnType<typeof setup>) =>
     .from(events)
     .all()
     .map((e) => e.type)
+
+describe('detectBattery', () => {
+  test('is reported once, and again only after a new battery', () => {
+    const db = setup()
+    const at = (battery: number) => {
+      storeBatch(db, [], [{ protocol: 'zigbee', address: 's', ts: T0, battery }])
+      detectBattery(db, T0, 15)
+    }
+    at(16)
+    expect(types(db)).toEqual([])
+    at(15)
+    at(18)
+    at(14)
+    expect(types(db)).toEqual(['battery_low'])
+    at(100)
+    at(10)
+    expect(types(db)).toEqual(['battery_low', 'battery_low'])
+  })
+})
 
 describe('detectSignal', () => {
   test('weak once, recovered once, with the value in the text', () => {

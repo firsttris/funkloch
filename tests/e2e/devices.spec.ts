@@ -43,6 +43,28 @@ test.describe('device list', () => {
     await expect(plug).toContainText('Heimnetz · 22:33')
   })
 
+  test('is searched and sorted through the URL', async ({ page }) => {
+    await page.goto('/')
+    const rows = page.getByTestId('device-row')
+    await page.getByRole('searchbox', { name: 'Gerät suchen' }).fill('aqara keller')
+    await expect(page).toHaveURL(/q=aqara/)
+    await expect(rows.first()).toContainText('Keller')
+    await expect(rows.filter({ hasText: 'Türsensor Garage' })).toHaveCount(0)
+    await page.getByRole('searchbox', { name: 'Gerät suchen' }).fill('')
+    await expect(rows).toHaveCount(DEVICES)
+
+    await page.getByRole('button', { name: 'Batterie', exact: true }).click()
+    await expect(page).toHaveURL(/sort=battery/)
+    await expect(page.getByRole('columnheader', { name: 'Batterie' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    await expect(rows.first()).toContainText('Taster Bad')
+    await expect(rows.first()).toContainText('12 %')
+    await page.reload()
+    await expect(rows.first()).toContainText('Taster Bad')
+  })
+
   test('switches the sparkline range', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('radio', { name: '7 Tage' }).click()

@@ -14,6 +14,8 @@ export type DemoDevice = {
   name: string
   role: Role
   power: PowerSource
+  /** Percent left; battery devices without it have 64 */
+  battery?: number
   model: string
   vendor: string
   /** Minutes between two messages */
@@ -78,6 +80,7 @@ export const DEMO_DEVICES: DemoDevice[] = [
     name: 'Türsensor Garage',
     role: 'end_device',
     power: 'battery',
+    battery: 31,
     model: 'MCCGQ11LM',
     vendor: 'Aqara',
     interval: 50,
@@ -118,6 +121,7 @@ export const DEMO_DEVICES: DemoDevice[] = [
     name: 'Taster Bad',
     role: 'end_device',
     power: 'battery',
+    battery: 12,
     model: 'WXKG11LM',
     vendor: 'Aqara',
     interval: 45,
@@ -150,6 +154,7 @@ export const DEMO_DEVICES: DemoDevice[] = [
     name: 'Bewegungsmelder Flur',
     role: 'end_device',
     power: 'battery',
+    battery: 88,
     model: 'RTCGQ11LM',
     vendor: 'Aqara',
     interval: 15,

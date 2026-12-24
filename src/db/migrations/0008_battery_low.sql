@@ -1,0 +1,1 @@
+ALTER TABLE `devices` ADD `battery_low` integer DEFAULT false NOT NULL;
