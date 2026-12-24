@@ -90,7 +90,12 @@ export const AppHeader = ({ adapters }: { adapters: AdapterPill[] }) => {
       label: m.nav_heatmap(),
       active: pathname.startsWith('/heatmap'),
     },
-    { to: '/events', icon: Bell, label: m.nav_events(), active: pathname.startsWith('/events') },
+    {
+      to: '/events',
+      icon: Bell,
+      label: m.nav_events(),
+      active: pathname.startsWith('/events') || pathname.startsWith('/notes'),
+    },
     {
       to: '/settings',
       icon: Settings,
