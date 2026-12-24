@@ -94,6 +94,48 @@ describe('createZigbee2mqttAdapter', () => {
     await stop()
   })
 
+  /** Runs the adapter with a clock of the test's own and collects what it says about the bridge */
+  const watchBridge = () => {
+    vi.useFakeTimers()
+    const adapter = createZigbee2mqttAdapter({
+      url: 'mqtt://broker',
+      baseTopic: 'z2m',
+      networkmapHours: () => 6,
+    })
+    const bridge: boolean[] = []
+    const stop = adapter.start((o) => {
+      if (o.kind === 'bridge') bridge.push(o.online)
+    })
+    return { bridge, stop }
+  }
+
+  test('a short break that begins with an error is no outage either', async () => {
+    const { bridge, stop } = watchBridge()
+    broker.client?.emit('connect')
+    vi.advanceTimersByTime(5 * BROKER_GRACE - 5000)
+    // mqtt.js reports a keepalive timeout or a reset connection as an error before it closes
+    broker.client?.emit('error', new Error('Keepalive timeout'))
+    broker.client?.emit('close')
+    vi.advanceTimersByTime(10_000)
+    broker.client?.emit('connect')
+    expect(bridge).toEqual([])
+    await stop()
+  })
+
+  test('a second outage right after a short return is reported again', async () => {
+    const { bridge, stop } = watchBridge()
+    vi.advanceTimersByTime(2 * BROKER_GRACE)
+    expect(bridge).toEqual([false])
+    vi.advanceTimersByTime(5000)
+    broker.client?.emit('connect')
+    retained('z2m/bridge/state', { state: 'online' })
+    vi.advanceTimersByTime(20_000)
+    broker.client?.emit('close')
+    vi.advanceTimersByTime(5 * BROKER_GRACE)
+    expect(bridge).toEqual([false, true, false])
+    await stop()
+  })
+
   test('a retained availability that arrives before the device list still counts', async () => {
     const adapter = createZigbee2mqttAdapter({
       url: 'mqtt://broker',
