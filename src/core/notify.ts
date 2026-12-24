@@ -52,6 +52,10 @@ export const DEDUPE_WINDOW = HOUR
 /** Older events are not sent any more (after a restart, or when a channel is set up later) */
 export const MAX_AGE = 6 * HOUR
 
+/** Past the time an event may still be sent; an offline event waits first, so it has longer */
+export const tooOld = (event: { ts: number }, rules: Settings['rules'], now: number) =>
+  now - event.ts > Math.max(MAX_AGE, rules.offline.minutes * MINUTE + HOUR)
+
 export const dedupeKey = (event: { type: string; deviceId: number | null }) =>
   `${event.type}:${event.deviceId ?? '-'}`
 
@@ -64,7 +68,7 @@ export const decide = (
   const key = RULE[event.type]
   if (!key || !rules[key].enabled) return 'skip'
   const offlineWait = rules.offline.minutes * MINUTE
-  if (now - event.ts > Math.max(MAX_AGE, offlineWait + HOUR)) return 'skip'
+  if (tooOld(event, rules, now)) return 'skip'
 
   if (event.type === 'offline') {
     // Back online before the wait was over: not worth a message

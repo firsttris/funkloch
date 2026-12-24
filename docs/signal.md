@@ -49,7 +49,12 @@ A device is **offline** when
 A device without a known interval is judged by the report only. Coordinators, border routers and
 access points are never marked offline from silence; their state comes from the bridge.
 
-Silence only counts when Funkloch could listen. A Thread child is heard through its parent's child
+Silence only counts when Funkloch could listen. While the broker, Zigbee2MQTT, the border router or
+matterjs-server is away, and after a restart of Funkloch, a silent device keeps its state until
+Funkloch has listened for the whole limit again; the outage of the bridge is one event of its own
+instead of one per device.
+
+A Thread child is heard through its parent's child
 table; when that router does not answer the network diagnostic, its children are **unverified**:
 their status shows as *unknown*, the device page says why, and they make no offline event and no
 outage card. A child that was offline already gets the event *Status unknown*, which ends the

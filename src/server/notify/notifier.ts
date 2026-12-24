@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, gte, inArray, isNull } from 'drizzle-orm'
-import { DEDUPE_WINDOW, type Decision, decide, dedupeKey, hasChannel } from '~/core/notify'
+import { and, asc, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm'
+import { DEDUPE_WINDOW, type Decision, decide, dedupeKey, hasChannel, tooOld } from '~/core/notify'
 import type { Settings } from '~/core/settings'
 import type { Db } from '~/db/client'
 import { devices, events } from '~/db/schema'
@@ -38,13 +38,17 @@ const history = (db: Db, now: number) => {
 
 const HIGH_PRIORITY = new Set(['offline', 'signal_weak', 'bridge_offline'])
 
+/** This many events in a row that no channel took end a run: the network is down, not one event */
+const GIVE_UP_AFTER = 3
+
 const mark = (db: Db, ids: number[], delivery: string) => {
   if (ids.length > 0) db.update(events).set({ delivery }).where(inArray(events.id, ids)).run()
 }
 
 /**
  * Works off the pending events: sends what the rules allow, marks the rest skipped, leaves an
- * offline event waiting until its time is up. Without any channel everything is skipped.
+ * offline event waiting until its time is up. An event no channel took is tried again every run
+ * (delivery 'retry') until it is too old, then it is failed. Without any channel everything is skipped.
  */
 export const runNotifications = async (
   db: Db,
@@ -66,10 +70,11 @@ export const runNotifications = async (
       customName: devices.customName,
       address: devices.address,
       online: devices.online,
+      delivery: events.delivery,
     })
     .from(events)
     .leftJoin(devices, eq(devices.id, events.deviceId))
-    .where(isNull(events.delivery))
+    .where(or(isNull(events.delivery), eq(events.delivery, 'retry')))
     .orderBy(asc(events.ts), asc(events.id))
     .all()
   if (pending.length === 0) return { sent: 0, skipped: 0, failed: 0 }
@@ -89,7 +94,10 @@ export const runNotifications = async (
   const txErrorsSent = new Set(past.txErrorsSent)
   const counts = { sent: 0, skipped: 0, failed: 0 }
 
+  let failedInARow = 0
+
   for (const event of pending) {
+    if (failedInARow >= GIVE_UP_AFTER) break
     const decision: Decision = decide(
       {
         id: event.id,
@@ -104,8 +112,9 @@ export const runNotifications = async (
     )
     if (decision === 'wait') continue
     if (decision === 'skip') {
-      mark(db, [event.id], 'skipped')
-      counts.skipped++
+      const failed = event.delivery === 'retry' && tooOld(event, settings.rules, now)
+      mark(db, [event.id], failed ? 'failed' : 'skipped')
+      counts[failed ? 'failed' : 'skipped']++
       if (event.deviceId !== null && event.type === 'offline') offlineSent.delete(event.deviceId)
       if (event.deviceId !== null && event.type === 'signal_weak') weakSent.delete(event.deviceId)
       if (event.deviceId !== null && event.type === 'tx_errors_high')
@@ -136,9 +145,13 @@ export const runNotifications = async (
         'notification failed',
       )
     }
-    mark(db, [event.id], ok ? 'sent' : 'failed')
-    counts[ok ? 'sent' : 'failed']++
-    if (!ok) continue
+    mark(db, [event.id], ok ? 'sent' : 'retry')
+    if (!ok) {
+      failedInARow++
+      continue
+    }
+    failedInARow = 0
+    counts.sent++
     lastSent.set(dedupeKey(event), event.ts)
     if (event.deviceId !== null && event.type === 'offline') offlineSent.add(event.deviceId)
     if (event.deviceId !== null && event.type === 'signal_weak') weakSent.add(event.deviceId)

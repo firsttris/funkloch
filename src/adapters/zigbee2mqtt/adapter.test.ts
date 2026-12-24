@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events'
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { Observation } from '~/core/types'
 import {
+  BROKER_GRACE,
   createZigbee2mqttAdapter,
   FIRST_MAP_AFTER,
   HEARD_WINDOW,
@@ -63,6 +64,35 @@ describe('needsNames', () => {
 describe('createZigbee2mqttAdapter', () => {
   const retained = (topic: string, payload: unknown) =>
     broker.client?.emit('message', topic, Buffer.from(JSON.stringify(payload)), { retain: true })
+
+  afterEach(() => vi.useRealTimers())
+
+  test('a broker that stays away is the bridge going offline, once; a short break is not', async () => {
+    vi.useFakeTimers()
+    const adapter = createZigbee2mqttAdapter({
+      url: 'mqtt://broker',
+      baseTopic: 'z2m',
+      networkmapHours: () => 6,
+    })
+    const bridge: boolean[] = []
+    const stop = adapter.start((o) => {
+      if (o.kind === 'bridge') bridge.push(o.online)
+    })
+    broker.client?.emit('connect')
+    vi.advanceTimersByTime(BROKER_GRACE - 5000)
+    broker.client?.emit('close')
+    vi.advanceTimersByTime(10_000)
+    broker.client?.emit('connect')
+    expect(bridge).toEqual([])
+
+    broker.client?.emit('close')
+    vi.advanceTimersByTime(5 * BROKER_GRACE)
+    expect(bridge).toEqual([false])
+    broker.client?.emit('connect')
+    retained('z2m/bridge/state', { state: 'online' })
+    expect(bridge).toEqual([false, true])
+    await stop()
+  })
 
   test('a retained availability that arrives before the device list still counts', async () => {
     const adapter = createZigbee2mqttAdapter({

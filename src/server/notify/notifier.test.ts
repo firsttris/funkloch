@@ -173,7 +173,7 @@ describe('runNotifications', () => {
     expect(deliveries(db).map((d) => d.delivery)).toEqual(['sent', 'skipped'])
   })
 
-  test('one failing channel still counts as sent, all failing as failed', async () => {
+  test('one failing channel still counts as sent; all failing is tried again until too old', async () => {
     const { db, deviceId } = setup()
     failWebhook = true
     addEvent(db, { ts: T0, kind: 'signal', type: 'trend_down', protocol: 'zigbee', deviceId })
@@ -190,7 +190,39 @@ describe('runNotifications', () => {
       deviceId,
     })
     await runNotifications(db, T0 + 2 * HOUR + MINUTE, onlyHook, null)
+    expect(deliveries(db).at(-1)).toEqual({ type: 'pattern', delivery: 'retry' })
+    await runNotifications(db, T0 + 9 * HOUR, onlyHook, null)
     expect(deliveries(db).at(-1)).toEqual({ type: 'pattern', delivery: 'failed' })
+  })
+
+  test('a message the channel did not take goes out once it is back', async () => {
+    const { db, deviceId } = setup()
+    failWebhook = true
+    const onlyHook = withChannels()
+    onlyHook.channels.ntfy.topic = ''
+    addEvent(db, { ts: T0, kind: 'signal', type: 'signal_weak', protocol: 'zigbee', deviceId })
+    await runNotifications(db, T0 + MINUTE, onlyHook, null)
+    failWebhook = false
+    expect(await runNotifications(db, T0 + 2 * MINUTE, onlyHook, null)).toMatchObject({ sent: 1 })
+    expect(received).toHaveLength(1)
+    expect(deliveries(db)).toEqual([{ type: 'signal_weak', delivery: 'sent' }])
+  })
+
+  test('a run ends after three failures in a row, the rest stays pending', async () => {
+    const { db } = setup()
+    failWebhook = true
+    const onlyHook = withChannels()
+    onlyHook.channels.ntfy.topic = ''
+    for (let i = 0; i < 5; i++)
+      addEvent(db, {
+        ts: T0 + i,
+        kind: 'network',
+        type: 'channel_busy',
+        protocol: 'zigbee',
+        deviceId: null,
+      })
+    await runNotifications(db, T0 + MINUTE, onlyHook, null)
+    expect(deliveries(db).map((d) => d.delivery)).toEqual(['retry', 'retry', 'retry', null, null])
   })
 
   test('without any channel everything is skipped', async () => {

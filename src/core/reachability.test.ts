@@ -41,6 +41,18 @@ describe('silenceLimit', () => {
 describe('reachability', () => {
   const now = 100 * HOUR
 
+  test('silence counts only once Funkloch has listened for the whole limit', () => {
+    const silent = { reported: true, lastSeen: now - 2 * HOUR, interval: MINUTE, now }
+    expect(reachability({ ...silent, listeningSince: null }).reason).toBe('undecided')
+    expect(reachability({ ...silent, listeningSince: now - 30 * MINUTE }).reason).toBe('undecided')
+    expect(reachability({ ...silent, listeningSince: now - 31 * MINUTE })).toEqual({
+      online: false,
+      reason: 'silent',
+    })
+    // What the protocol says still counts
+    expect(reachability({ ...silent, reported: false, listeningSince: null }).online).toBe(false)
+  })
+
   test('the protocol saying offline wins', () => {
     expect(reachability({ reported: false, lastSeen: now, interval: MINUTE, now })).toEqual({
       online: false,

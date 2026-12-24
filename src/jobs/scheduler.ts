@@ -31,6 +31,7 @@ export const startScheduler = (
   settings: () => Settings,
   jobs: Jobs = {},
   clock: () => number = Date.now,
+  listeningSince?: (protocol: string) => number | null,
 ) => {
   let rolledHour: number | null = null
   let nightlyDay: string | null = null
@@ -54,7 +55,7 @@ export const startScheduler = (
       run('transmit errors', () => detectTxErrors(db, now))
       if (jobs.hourly) run('hourly jobs', () => jobs.hourly?.(now))
     }
-    run('reachability', () => checkReachability(db, now))
+    run('reachability', () => checkReachability(db, now, listeningSince))
     run('signal', () =>
       detectSignal(db, now, current.thresholds, current.rules.signal.minutes, signalFormat),
     )

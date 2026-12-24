@@ -22,6 +22,26 @@ const measurement = (ts: number, raw: number): Measurement => ({
 })
 
 describe('createIngest', () => {
+  test('listens to a protocol from the first word of its bridge until it goes offline', () => {
+    const t = tempDb()
+    const ingest = createIngest(t.db, createLog('silent'))
+    cleanup = () => {
+      ingest.stop()
+      t.cleanup()
+    }
+    const bridge = (ts: number, online: boolean) =>
+      ingest.emit({ kind: 'bridge', protocol: 'zigbee', ts, online })
+    expect(ingest.listeningSince('zigbee')).toBeNull()
+    bridge(1000, true)
+    bridge(2000, true)
+    expect(ingest.listeningSince('zigbee')).toBe(1000)
+    expect(ingest.listeningSince('thread')).toBeNull()
+    bridge(3000, false)
+    expect(ingest.listeningSince('zigbee')).toBeNull()
+    bridge(4000, true)
+    expect(ingest.listeningSince('zigbee')).toBe(4000)
+  })
+
   test('two adapters describing the same Thread devices are merged, not alternated', () => {
     const t = tempDb()
     const ingest = createIngest(t.db, createLog('silent'))

@@ -24,6 +24,9 @@ export const heardSince = (lastOwn: ReadonlyMap<string, number>, now: number) =>
 /** The first map a few minutes after start, when the device list is in */
 export const FIRST_MAP_AFTER = 5 * 60_000
 
+/** Without the broker for this long, the bridge counts as offline (a short reconnect does not) */
+export const BROKER_GRACE = 60_000
+
 /** Device messages held back until the first device list, at most this many */
 export const EARLY_LIMIT = 5000
 
@@ -81,6 +84,19 @@ export const createZigbee2mqttAdapter = (options: Zigbee2mqttOptions): Adapter =
     client.on('error', (error) => {
       status = { ...status, connected: false, error: error.message }
     })
+    // Zigbee2MQTT cannot say that the broker is gone, so the adapter does. Its retained bridge/state
+    // says "online" again after the reconnect.
+    const startedAt = Date.now()
+    let reportedAway = false
+    const checkBroker = (now: number) => {
+      if (status.connected) {
+        reportedAway = false
+        return
+      }
+      if (reportedAway || now - (status.since ?? startedAt) < BROKER_GRACE) return
+      reportedAway = true
+      emit({ kind: 'bridge', protocol: zigbeeMeta.id, ts: now, online: false })
+    }
     let namesKnown = false
     let early: RawMessage[] = []
     const handle = ({ topic, text, retained }: RawMessage) => {
@@ -114,9 +130,9 @@ export const createZigbee2mqttAdapter = (options: Zigbee2mqttOptions): Adapter =
       }
     })
 
-    const startedAt = Date.now()
     // A manual request counts as well, so it pushes the next scheduled one back
     const timer = setInterval(() => {
+      checkBroker(Date.now())
       if (networkmapDue(lastRequest, startedAt, Date.now(), options.networkmapHours()))
         requestTopology()
     }, 60_000)

@@ -94,7 +94,14 @@ export const startRuntime = (config: Config): Runtime => {
         notifying = false
       })
   }
-  const stopScheduler = startScheduler(db, log, settings, { minutely: notify }, clock)
+  const stopScheduler = startScheduler(
+    db,
+    log,
+    settings,
+    { minutely: notify },
+    clock,
+    ingest.listeningSince,
+  )
   const live = createLiveFeed(db)
   log.info(
     {

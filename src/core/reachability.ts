@@ -40,18 +40,25 @@ export type ReachabilityInput = {
   now: number
   /** The device could not be checked: its parent did not answer when asked for its children */
   unverified?: boolean
+  /**
+   * Since when Funkloch hears the device's network without a break; null while it does not (the
+   * broker or the bridge is away). Silence only counts from then on.
+   */
+  listeningSince?: number | null
 }
 
 export type Reachability = {
   online: boolean
-  reason: 'reported' | 'silent' | 'seen' | 'unknown' | 'unverified'
+  reason: 'reported' | 'silent' | 'seen' | 'unknown' | 'unverified' | 'undecided'
 }
 
 /**
  * Offline when the protocol says so, or when the device has been silent for longer than three
  * times its usual interval (at least 30 min). A device without enough history is only judged by
  * what the protocol reports, which avoids alarms for devices that report once a day. Silence of a
- * device that could not be checked is no outage: it stays online, its status unknown.
+ * device that could not be checked is no outage: it stays online, its status unknown. Nor is the
+ * silence while Funkloch could not listen: until it has listened for the whole limit, the device is
+ * undecided and keeps its state.
  */
 export const reachability = ({
   reported,
@@ -59,11 +66,15 @@ export const reachability = ({
   interval,
   now,
   unverified = false,
+  listeningSince = 0,
 }: ReachabilityInput): Reachability => {
   if (reported === false) return { online: false, reason: 'reported' }
   const limit = silenceLimit(interval)
   if (lastSeen !== null && limit !== null && now - lastSeen > limit) {
-    return unverified ? { online: true, reason: 'unverified' } : { online: false, reason: 'silent' }
+    if (unverified) return { online: true, reason: 'unverified' }
+    return listeningSince !== null && now - listeningSince > limit
+      ? { online: false, reason: 'silent' }
+      : { online: true, reason: 'undecided' }
   }
   if (reported === true) return { online: true, reason: 'reported' }
   return lastSeen === null ? { online: false, reason: 'unknown' } : { online: true, reason: 'seen' }

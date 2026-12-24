@@ -159,7 +159,8 @@ export const events = sqliteTable(
     deviceId: integer('device_id').references(() => devices.id, { onDelete: 'cascade' }),
     /** Values for the localized text, as JSON */
     details: text('details', { mode: 'json' }).$type<EventDetails>(),
-    /** Notification state: null pending, sent, skipped (rule off, too old, duplicate) or failed */
+    /** Notification state: null pending, retry (no channel took it yet), sent, skipped
+     *  (rule off, too old, duplicate) or failed (given up) */
     delivery: text('delivery'),
   },
   (t) => [index('events_ts').on(t.ts), index('events_device_ts').on(t.deviceId, t.ts)],

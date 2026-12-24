@@ -59,6 +59,15 @@ export const createIngest = (db: Db, log: Log, clock: () => number = Date.now) =
     })
   }
 
+  // Protocol → since when its bridge is up, as told in this run: whatever the database says from
+  // before a restart, Funkloch did not hear the devices in between
+  const listening = new Map<string, number>()
+  const listeningSince = (protocol: string) => listening.get(protocol) ?? null
+  const noteBridge = (protocol: string, online: boolean, ts: number) => {
+    if (!online) listening.delete(protocol)
+    else if (!listening.has(protocol)) listening.set(protocol, ts)
+  }
+
   const apply = (observation: Observation) => {
     switch (observation.kind) {
       case 'devices':
@@ -75,12 +84,13 @@ export const createIngest = (db: Db, log: Log, clock: () => number = Date.now) =
         const { protocol, address, online, ts } = observation.report
         return guarded('availability', () => {
           storeReportedAvailability(db, protocol, address, online, ts)
-          checkReachability(db, clock())
+          checkReachability(db, clock(), listeningSince)
         })
       }
       case 'topology':
         return guarded('topology', () => storeTopology(db, observation.topology))
       case 'bridge':
+        noteBridge(observation.protocol, observation.online, observation.ts)
         return guarded('bridge state', () =>
           storeBridgeState(db, observation.protocol, observation.online, observation.ts),
         )
@@ -136,5 +146,5 @@ export const createIngest = (db: Db, log: Log, clock: () => number = Date.now) =
     clearInterval(timer)
     flush()
   }
-  return { emit, flush, stop }
+  return { emit, flush, stop, listeningSince }
 }
