@@ -1,6 +1,6 @@
 # Funkloch: one image for amd64 and arm64. The build stage bundles the server into dist/, so the
 # runtime stage needs only Bun, the bundle and the migrations.
-FROM oven/bun:1.4 AS build
+FROM oven/bun:1.5 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY project.inlang ./project.inlang
@@ -9,7 +9,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
 
-FROM oven/bun:1.4-slim
+FROM oven/bun:1.5-slim
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=8090 \
