@@ -17,9 +17,12 @@ test.describe('header', () => {
     await nav.getByRole('link', { name: 'Heatmap' }).click()
     await expect(page).toHaveURL(/heatmap/)
     // The end of the page can be scrolled clear of the bar
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-    const main = await page.getByRole('main').boundingBox()
-    expect((main?.y ?? 0) + (main?.height ?? 0)).toBeLessThanOrEqual((box?.y ?? 0) + 1)
+    await expect(page.getByRole('heading', { level: 1, name: 'Heatmap' })).toBeVisible()
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      const main = await page.getByRole('main').boundingBox()
+      expect((main?.y ?? 0) + (main?.height ?? 0)).toBeLessThanOrEqual((box?.y ?? 0) + 1)
+    }).toPass()
   })
 
   test('the theme follows the system until it is chosen, and stays chosen', async ({ page }) => {
