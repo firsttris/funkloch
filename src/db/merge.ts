@@ -36,6 +36,8 @@ export const mergeDevices = (db: Conn, fromId: number, intoId: number) => {
           ? (into.lastSeen ?? from.lastSeen)
           : Math.max(into.lastSeen, from.lastSeen),
       battery: into.battery ?? from.battery,
+      // The level goes over, so what was reported does too; a full battery clears it at the next check
+      batteryLow: into.batteryLow || from.batteryLow,
       typicalInterval: into.typicalInterval ?? from.typicalInterval,
       hardwareAddress: into.hardwareAddress ?? from.hardwareAddress,
     })
