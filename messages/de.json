@@ -261,6 +261,8 @@
   "settings_samples_days": "Rohwerte (Tage)",
   "settings_hourly_days": "Stundenwerte und Ereignisse (Tage)",
   "settings_database": "Datenbank: {size} in {dir}",
+  "settings_backup": "Backup herunterladen",
+  "settings_backup_hint": "Eine Kopie der ganzen Datenbank, im laufenden Betrieb. Sie enthält auch die Zugangsdaten der Benachrichtigungen.",
   "settings_names": "Gerätenamen",
   "settings_names_hint": "Eigene Namen, z. B. für Thread-Geräte, die nur eine Adresse haben. Leer lassen für den Namen aus dem Netz.",
   "settings_name_for": "Eigener Name für {name}",

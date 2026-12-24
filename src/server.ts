@@ -11,12 +11,13 @@ const startHandler = createStartHandler(defaultStreamHandler)
 export default {
   /** Stops adapters and jobs and closes the database; serve.ts calls it on SIGTERM and SIGINT */
   stop: () => runtime.stop(),
-  async fetch(request: Request) {
+  async fetch(request: Request, address: string | null = null) {
     // Every request passes the login check first; the demo needs no login
     const answer = await handleAuth(request, {
       db: runtime.db,
       enabled: !runtime.config.FUNKLOCH_DEMO,
       dev: import.meta.env.DEV,
+      address,
     })
     if (answer) return answer
     return paraglideMiddleware(request, () => startHandler(request))

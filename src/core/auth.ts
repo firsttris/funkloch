@@ -4,6 +4,7 @@
 export const SESSION_COOKIE = 'funkloch_session'
 export const SESSION_DAYS = 30
 export const MIN_PASSWORD = 10
+export const MAX_PASSWORD = 200
 
 export const parseCookies = (header: string | null): Map<string, string> =>
   new Map(
@@ -47,7 +48,7 @@ export type PasswordProblem = 'too_short' | 'too_long' | 'mismatch'
 
 export const passwordProblem = (password: string, repeat: string): PasswordProblem | null => {
   if (password.length < MIN_PASSWORD) return 'too_short'
-  if (password.length > 200) return 'too_long'
+  if (password.length > MAX_PASSWORD) return 'too_long'
   return password === repeat ? null : 'mismatch'
 }
 
@@ -66,10 +67,11 @@ export const recordFailure = (failures: readonly number[], now: number) => [
 /**
  * The client a failed login is counted for. A proxy appends the address it sees to
  * X-Forwarded-For (nginx $proxy_add_x_forwarded_for), so only the last entry is its own; the
- * earlier ones are whatever the client sent.
+ * earlier ones are whatever the client sent. Without a proxy it is the address of the connection,
+ * so one client's wrong passwords do not lock out the others.
  */
-export const forwardedClient = (header: string | null) =>
-  header?.split(',').at(-1)?.trim() || 'local'
+export const clientOf = (header: string | null, address: string | null) =>
+  header?.split(',').at(-1)?.trim() || address || 'local'
 
 /** The failures still inside the window, without the clients that have none left */
 export const pruneFailures = (failures: ReadonlyMap<string, readonly number[]>, now: number) =>

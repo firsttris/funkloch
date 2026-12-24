@@ -5,7 +5,7 @@ import { join, normalize } from 'node:path'
 const clientDir = join(import.meta.dir, 'dist/client')
 const { default: app } = (await import(join(import.meta.dir, 'dist/server/server.js'))) as {
   default: {
-    fetch: (request: Request) => Response | Promise<Response>
+    fetch: (request: Request, address: string | null) => Response | Promise<Response>
     stop: () => Promise<void>
   }
 }
@@ -33,7 +33,7 @@ const port = Number(process.env.PORT ?? 8090)
 const server = Bun.serve({
   port,
   idleTimeout: 0, // the SSE stream stays open
-  async fetch(request) {
+  async fetch(request, connection) {
     const { pathname } = new URL(request.url)
     const file = await staticFile(pathname)
     if (file) {
@@ -42,7 +42,7 @@ const server = Bun.serve({
         headers: immutable ? { 'cache-control': 'public, max-age=31536000, immutable' } : {},
       })
     }
-    return app.fetch(request)
+    return app.fetch(request, connection.requestIP(request)?.address ?? null)
   },
 })
 

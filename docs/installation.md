@@ -76,12 +76,13 @@ container name in the same Compose network.
 ## First start
 
 Open `http://<host>:8090`. The first visit asks for the admin password (at least 10 characters);
-until then anyone who reaches the port could set it, so do this right after the start. Funkloch
+until then anyone who reaches the port could set it, so do this right after the start, or start with
+`FUNKLOCH_ADMIN_PASSWORD`, which sets the first password so that `/setup` is never open. Funkloch
 then signs you in for 30 days per browser. A page that stays open after its session ended (a
 logout elsewhere, a password change) goes to the login with its next click.
 
 Forgot the password? Start once with `FUNKLOCH_RESET_PASSWORD=1`: it removes the password and
-every session, and the next visit sets a new one. Remove the variable again afterwards.
+every session, and the next visit sets a new one (or `FUNKLOCH_ADMIN_PASSWORD` does). Remove the variable again afterwards.
 
 ## Environment variables
 
@@ -100,6 +101,7 @@ Each network is on when its variable is set; everything else has a default.
 | `DATA_DIR` | folder of the SQLite database | `/data` |
 | `TZ` | time zone for day boundaries, the heatmap, the 3 a.m. jobs and every date and time on the pages, whatever the browser's zone | `UTC` |
 | `LOG_LEVEL` | `trace` to `fatal` | `info` |
+| `FUNKLOCH_ADMIN_PASSWORD` | the first admin password, 10 to 200 characters; only used while none is set, so a password changed in the settings stays | |
 | `FUNKLOCH_RESET_PASSWORD` | `1`: forget the admin password at start | |
 | `FUNKLOCH_DEMO` | `1`: a demo network instead of your own, no login | |
 | `FUNKLOCH_DEMO_NOW` | with the demo: an ISO time it stands still at, without live readings (for the screenshots) | |
@@ -115,7 +117,8 @@ Funkloch works on a sub-domain (not under a sub-path). The proxy needs to pass t
 address the proxy forwards.
 
 After five wrong passwords within 15 minutes an address waits until the window has passed. The
-address is the last entry of `X-Forwarded-For`, the one the proxy appends; a client that reaches
+address is the last entry of `X-Forwarded-For`, the one the proxy appends, or without a proxy the
+address of the connection; a client that reaches
 the port directly can set that header itself, so do not open the port itself to the internet.
 
 The live updates are a server-sent event stream at `/api/live`; Funkloch already sends
@@ -149,13 +152,22 @@ device.
 
 ## Health check
 
-`GET /healthz` answers `200` with `{"ok":true,…}` when the database answers and every network is
-connected, otherwise `503` with the adapter that is not. The image runs it every 30 seconds.
+`GET /healthz` answers `200` with `{"ok":true,…}` when Funkloch and its database work, otherwise
+`503`. The image runs it every 30 seconds. A network that is away does not make the container
+unhealthy, since restarting Funkloch would not bring it back.
+
+`GET /readyz` answers `200` only when every network is connected as well, otherwise `503` with the
+adapter that is not: the address for a monitor that should tell you.
 
 ## Backup and data
 
-The database is `/data/funkloch.db` (with `-wal` and `-shm` beside it while it runs). Stop the
-container and copy the three files, or back up the volume. Raw readings are kept 14 days, hourly
+**Settings → Download backup** (`/api/backup`, with a session) saves a consistent copy of the
+database while Funkloch runs. It needs free space in the data folder for one more copy, and keeps
+Funkloch busy for a moment. The file holds everything, the access data of the notification channels
+and the hash of the admin password included, so keep it somewhere safe.
+
+To restore it, stop the container, put the file in place of `/data/funkloch.db`, delete
+`funkloch.db-wal` and `funkloch.db-shm`, and start again. Raw readings are kept 14 days, hourly
 values a year (both in **Settings**); for 100 devices the file stays at a few hundred MB.
 
 ## Update

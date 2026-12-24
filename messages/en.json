@@ -261,6 +261,8 @@
   "settings_samples_days": "Raw readings (days)",
   "settings_hourly_days": "Hourly values and events (days)",
   "settings_database": "Database: {size} in {dir}",
+  "settings_backup": "Download backup",
+  "settings_backup_hint": "A copy of the whole database, taken while Funkloch runs. It also holds the access data of the notifications.",
   "settings_names": "Device names",
   "settings_names_hint": "Your own names, e.g. for Thread devices that only have an address. Leave empty for the name from the network.",
   "settings_name_for": "Own name for {name}",

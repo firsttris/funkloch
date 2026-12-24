@@ -120,6 +120,10 @@ test.describe('device detail', () => {
   })
 })
 
+test('readyz answers when every network is connected', async ({ request }) => {
+  expect((await request.get('/readyz')).status()).toBe(200)
+})
+
 test('healthz reports the demo adapters', async ({ request }) => {
   const response = await request.get('/healthz')
   expect(response.ok()).toBe(true)

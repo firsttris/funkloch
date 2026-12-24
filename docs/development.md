@@ -32,7 +32,7 @@ src/jobs/       the scheduler: reachability and signal every minute, rollup and 
                 retention and patterns at 3 a.m.
 src/server/     runtime (adapters → ingest → database), auth, live updates (SSE), notifications,
                 views (shape the pages' data), server functions
-src/routes/     the pages and /healthz, /api/live, /api/events.csv
+src/routes/     the pages and /healthz, /readyz, /api/live, /api/events.csv, /api/backup
 src/demo/       the demo network
 ```
 

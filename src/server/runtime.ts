@@ -13,7 +13,8 @@ import { type Db, openDb } from '~/db/client'
 import { createDemoAdapter } from '~/demo/adapter'
 import { seedDemo } from '~/demo/seed'
 import { startScheduler } from '~/jobs/scheduler'
-import { resetAdmin } from './auth'
+import { resetAdmin, setInitialPassword } from './auth'
+import { removeStaleBackups } from './backup'
 import { dataDirProblem, nodeDataDirFs } from './data-dir'
 import { createIngest } from './ingest'
 import { createLiveFeed, type LiveFeed } from './live'
@@ -43,6 +44,7 @@ const openDatabase = (config: Config, now: number) => {
   const name = config.FUNKLOCH_DEMO ? 'demo.db' : 'funkloch.db'
   const problem = dataDirProblem(config.DATA_DIR, name, nodeDataDirFs)
   if (problem) throw new Error(problem)
+  removeStaleBackups(config.DATA_DIR)
   const file = join(config.DATA_DIR, name)
   if (!config.FUNKLOCH_DEMO) return openDb(file)
   // The demo starts fresh each time, so every start shows the same network
@@ -62,6 +64,10 @@ export const startRuntime = (config: Config): Runtime => {
   if (config.FUNKLOCH_RESET_PASSWORD && !config.FUNKLOCH_DEMO) {
     resetAdmin(db)
     log.warn('FUNKLOCH_RESET_PASSWORD: password removed, set a new one at /setup, then unset it')
+  }
+  if (config.FUNKLOCH_ADMIN_PASSWORD && !config.FUNKLOCH_DEMO) {
+    if (setInitialPassword(db, config.FUNKLOCH_ADMIN_PASSWORD))
+      log.info('admin password set from FUNKLOCH_ADMIN_PASSWORD')
   }
   const settingsDefaults = defaultsFrom(config)
   const settings = () => loadSettings(db, settingsDefaults)

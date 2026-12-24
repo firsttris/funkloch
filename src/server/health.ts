@@ -1,6 +1,9 @@
 import { getRuntime } from './runtime'
 
-/** For /healthz: the database answers and the adapters are connected */
+/**
+ * `ok`: Funkloch itself works, for /healthz and the container's health check. `ready`: every
+ * network is connected too, for /readyz; a broker that restarts is no reason to restart Funkloch.
+ */
 export const health = () => {
   const runtime = getRuntime()
   let database = true
@@ -10,5 +13,10 @@ export const health = () => {
     database = false
   }
   const adapters = runtime.adapters.map((adapter) => ({ id: adapter.id, ...adapter.status() }))
-  return { ok: database && adapters.every((a) => a.connected), database, adapters }
+  return {
+    ok: database,
+    ready: database && adapters.every((a) => a.connected),
+    database,
+    adapters,
+  }
 }

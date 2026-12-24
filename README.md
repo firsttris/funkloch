@@ -36,7 +36,7 @@ Border Router or your Matter server; read-only, no cloud, open source.
 
 > [!WARNING]
 > **Set the password right after the first start:** until the admin password is set, anyone who reaches port 8090
-> can set it. Don't open the port itself to the internet; put Funkloch behind a reverse proxy on its own sub-domain
+> can set it (or start with `FUNKLOCH_ADMIN_PASSWORD`). Don't open the port itself to the internet; put Funkloch behind a reverse proxy on its own sub-domain
 > (see [Behind a reverse proxy](https://firsttris.github.io/funkloch/installation.html#behind-a-reverse-proxy)).
 
 ## Why Funkloch?
@@ -265,7 +265,7 @@ network under [Recording fixtures](https://firsttris.github.io/funkloch/recordin
 | `src/db` | Drizzle schema, migrations, storing observations, queries |
 | `src/jobs` | The scheduler: reachability and signal every minute, rollup and trend hourly, retention and patterns at 3 a.m. |
 | `src/server` | Runtime (adapters to ingest to database), login, live updates (SSE), notifications, the pages' data |
-| `src/routes` | The pages and `/healthz`, `/api/live`, `/api/events.csv` |
+| `src/routes` | The pages and `/healthz`, `/readyz`, `/api/backup`, `/api/live`, `/api/events.csv` |
 | `src/demo` | The demo network |
 | `docs` | The documentation, built with Zensical |
 

@@ -15,8 +15,10 @@ import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as HeatmapRouteImport } from './routes/heatmap'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NetworkRouteImport } from './routes/network'
+import { Route as ReadyzRouteImport } from './routes/readyz'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as ApiBackupRouteImport } from './routes/api/backup'
 import { Route as ApiEventsDotcsvRouteImport } from './routes/api/events[.]csv'
 import { Route as ApiLiveRouteImport } from './routes/api/live'
 import { Route as DevicesIdRouteImport } from './routes/devices.$id'
@@ -51,6 +53,11 @@ const NetworkRoute = NetworkRouteImport.update({
   path: '/network',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReadyzRoute = ReadyzRouteImport.update({
+  id: '/readyz',
+  path: '/readyz',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -59,6 +66,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBackupRoute = ApiBackupRouteImport.update({
+  id: '/api/backup',
+  path: '/api/backup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiEventsDotcsvRoute = ApiEventsDotcsvRouteImport.update({
@@ -84,8 +96,10 @@ export interface FileRoutesByFullPath {
   '/heatmap': typeof HeatmapRoute
   '/login': typeof LoginRoute
   '/network': typeof NetworkRoute
+  '/readyz': typeof ReadyzRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
+  '/api/backup': typeof ApiBackupRoute
   '/api/events.csv': typeof ApiEventsDotcsvRoute
   '/api/live': typeof ApiLiveRoute
   '/devices/$id': typeof DevicesIdRoute
@@ -97,8 +111,10 @@ export interface FileRoutesByTo {
   '/heatmap': typeof HeatmapRoute
   '/login': typeof LoginRoute
   '/network': typeof NetworkRoute
+  '/readyz': typeof ReadyzRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
+  '/api/backup': typeof ApiBackupRoute
   '/api/events.csv': typeof ApiEventsDotcsvRoute
   '/api/live': typeof ApiLiveRoute
   '/devices/$id': typeof DevicesIdRoute
@@ -111,8 +127,10 @@ export interface FileRoutesById {
   '/heatmap': typeof HeatmapRoute
   '/login': typeof LoginRoute
   '/network': typeof NetworkRoute
+  '/readyz': typeof ReadyzRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
+  '/api/backup': typeof ApiBackupRoute
   '/api/events.csv': typeof ApiEventsDotcsvRoute
   '/api/live': typeof ApiLiveRoute
   '/devices/$id': typeof DevicesIdRoute
@@ -126,8 +144,10 @@ export interface FileRouteTypes {
     | '/heatmap'
     | '/login'
     | '/network'
+    | '/readyz'
     | '/settings'
     | '/setup'
+    | '/api/backup'
     | '/api/events.csv'
     | '/api/live'
     | '/devices/$id'
@@ -139,8 +159,10 @@ export interface FileRouteTypes {
     | '/heatmap'
     | '/login'
     | '/network'
+    | '/readyz'
     | '/settings'
     | '/setup'
+    | '/api/backup'
     | '/api/events.csv'
     | '/api/live'
     | '/devices/$id'
@@ -152,8 +174,10 @@ export interface FileRouteTypes {
     | '/heatmap'
     | '/login'
     | '/network'
+    | '/readyz'
     | '/settings'
     | '/setup'
+    | '/api/backup'
     | '/api/events.csv'
     | '/api/live'
     | '/devices/$id'
@@ -166,8 +190,10 @@ export interface RootRouteChildren {
   HeatmapRoute: typeof HeatmapRoute
   LoginRoute: typeof LoginRoute
   NetworkRoute: typeof NetworkRoute
+  ReadyzRoute: typeof ReadyzRoute
   SettingsRoute: typeof SettingsRoute
   SetupRoute: typeof SetupRoute
+  ApiBackupRoute: typeof ApiBackupRoute
   ApiEventsDotcsvRoute: typeof ApiEventsDotcsvRoute
   ApiLiveRoute: typeof ApiLiveRoute
   DevicesIdRoute: typeof DevicesIdRoute
@@ -217,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NetworkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/readyz': {
+      id: '/readyz'
+      path: '/readyz'
+      fullPath: '/readyz'
+      preLoaderRoute: typeof ReadyzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -229,6 +262,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/backup': {
+      id: '/api/backup'
+      path: '/api/backup'
+      fullPath: '/api/backup'
+      preLoaderRoute: typeof ApiBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/events.csv': {
@@ -262,8 +302,10 @@ const rootRouteChildren: RootRouteChildren = {
   HeatmapRoute: HeatmapRoute,
   LoginRoute: LoginRoute,
   NetworkRoute: NetworkRoute,
+  ReadyzRoute: ReadyzRoute,
   SettingsRoute: SettingsRoute,
   SetupRoute: SetupRoute,
+  ApiBackupRoute: ApiBackupRoute,
   ApiEventsDotcsvRoute: ApiEventsDotcsvRoute,
   ApiLiveRoute: ApiLiveRoute,
   DevicesIdRoute: DevicesIdRoute,
