@@ -94,6 +94,7 @@ export const runNotifications = async (
   const txErrorsSent = new Set(past.txErrorsSent)
   const counts = { sent: 0, skipped: 0, failed: 0 }
 
+  const retrying = new Set<string>()
   let failedInARow = 0
 
   for (const event of pending) {
@@ -107,7 +108,7 @@ export const runNotifications = async (
         deviceOnline: event.online,
       },
       settings.rules,
-      { lastSent, offlineSent, weakSent, txErrorsSent },
+      { lastSent, offlineSent, weakSent, txErrorsSent, retrying },
       now,
     )
     if (decision === 'wait') continue
@@ -148,6 +149,7 @@ export const runNotifications = async (
     mark(db, [event.id], ok ? 'sent' : 'retry')
     if (!ok) {
       failedInARow++
+      retrying.add(dedupeKey(event))
       continue
     }
     failedInARow = 0

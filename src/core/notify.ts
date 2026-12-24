@@ -23,6 +23,14 @@ export type History = {
   weakSent: ReadonlySet<number>
   /** Devices whose latest transmit-error event was sent */
   txErrorsSent: ReadonlySet<number>
+  /** `${type}:${deviceId}` of the events no channel took yet; they are tried again */
+  retrying?: ReadonlySet<string>
+}
+
+/** The end of a state → the event that began it */
+const OPENING: Record<string, string> = {
+  signal_recovered: 'signal_weak',
+  tx_errors_normal: 'tx_errors_high',
 }
 
 type RuleKey = keyof Settings['rules']
@@ -80,6 +88,9 @@ export const decide = (
     (event.deviceId === null || !history.offlineSent.has(event.deviceId))
   )
     return 'skip'
+  // The end is told after the beginning, which is still being tried
+  const opening = OPENING[event.type]
+  if (opening && history.retrying?.has(dedupeKey({ ...event, type: opening }))) return 'wait'
   if (
     event.type === 'signal_recovered' &&
     (event.deviceId === null || !history.weakSent.has(event.deviceId))
