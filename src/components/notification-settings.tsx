@@ -2,8 +2,10 @@
 // the server validates the whole settings object and answers with what is wrong.
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { hasChannel } from '~/core/notify'
 import type { Settings } from '~/core/settings'
 import { m } from '~/paraglide/messages.js'
+import { getLocale } from '~/paraglide/runtime.js'
 import { getSettings, sendTestNotification, updateSettings } from '~/server/fn/settings'
 import { Card, CardTitle } from './ui/card'
 import { Button, Checkbox, inputClass, TextField } from './ui/field'
@@ -38,11 +40,15 @@ const MinutesInput = ({
   />
 )
 
+/** Before the first channel is set up, the messages are offered in the language of the page */
+const suggested = (settings: Settings): Settings =>
+  hasChannel(settings.channels) ? settings : { ...settings, language: getLocale() }
+
 export const NotificationSettings = () => {
   const queryClient = useQueryClient()
   const { data } = useSuspenseQuery(settingsQuery)
-  const [draft, setDraft] = useState<Settings>(data.settings)
-  useEffect(() => setDraft(data.settings), [data.settings])
+  const [draft, setDraft] = useState<Settings>(() => suggested(data.settings))
+  useEffect(() => setDraft(suggested(data.settings)), [data.settings])
 
   const setRules = (rules: Partial<Rules>) =>
     setDraft((d) => ({ ...d, rules: { ...d.rules, ...rules } }))

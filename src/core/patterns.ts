@@ -69,6 +69,13 @@ export type CellCode = 'g' | 'm' | 'w' | 'o' | '-'
 
 const CODE = { good: 'g', mid: 'm', weak: 'w' } as const
 
+/** Cells of the heatmap at which a day starts in the server's time zone; a DST day has 23 or 25 */
+export const dayStarts = (
+  from: number,
+  hours: number,
+  hourOfDay: (ts: number) => number = (ts) => new Date(ts).getHours(),
+) => Array.from({ length: hours }, (_, i) => i).filter((i) => hourOfDay(from + i * HOUR) === 0)
+
 /** The cells of one device from `from` (a full hour) for `hours` hours, as one string */
 export const heatmapRow = (
   cells: readonly HourCell[],

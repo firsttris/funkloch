@@ -63,6 +63,7 @@ const setup = () => {
 
 const withChannels = (): Settings => ({
   ...DEFAULT_SETTINGS,
+  language: 'de',
   publicUrl: 'https://funkloch.example',
   channels: {
     ntfy: { server: `http://localhost:${server.port}`, topic: 'funk loch', token: 'secret' },

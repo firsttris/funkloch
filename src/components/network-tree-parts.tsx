@@ -126,6 +126,7 @@ export const MapDeviceMark = ({
   device,
   placed,
   sub,
+  note,
   selected,
   faded,
   onSelect,
@@ -134,6 +135,8 @@ export const MapDeviceMark = ({
   device: MapDevice
   placed: Placed
   sub: ReactNode
+  /** What is wrong here, on a line of its own so the next router does not cover it */
+  note: string | null
   selected: boolean
   faded: boolean
   onSelect: (id: number) => void
@@ -178,6 +181,9 @@ export const MapDeviceMark = ({
       <span className="flex items-center gap-1.5 text-[11.5px] whitespace-nowrap text-foreground-subtle">
         {sub}
       </span>
+      {note ? (
+        <span className="text-[11.5px] font-semibold whitespace-nowrap text-weak">{note}</span>
+      ) : null}
     </span>
   </Link>
 )

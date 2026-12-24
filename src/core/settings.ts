@@ -66,7 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
     pattern: { enabled: true },
     transmit: { enabled: true },
   },
-  language: 'de',
+  language: 'en',
   publicUrl: '',
   channels: {
     ntfy: { server: 'https://ntfy.sh', topic: '', token: '' },

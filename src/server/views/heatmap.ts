@@ -1,5 +1,5 @@
 import '@tanstack/react-start/server-only'
-import { heatmapRow } from '~/core/patterns'
+import { dayStarts, heatmapRow } from '~/core/patterns'
 import { hourStart } from '~/core/rollup'
 import { DAY, HOUR } from '~/core/types'
 import { eventsOfType, hourlyCells } from '~/db/queries'
@@ -37,6 +37,7 @@ export const heatmapView = ({ db, now, settings, adapters }: ViewContext, days: 
     now,
     days,
     from,
+    dayStarts: dayStarts(from, hours),
     thresholds: settings.thresholds,
     hourMs: HOUR,
     adapters: states,

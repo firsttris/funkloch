@@ -74,6 +74,9 @@ const Finding = ({
   </Card>
 )
 
+/** Share of the width up to which a date label fits */
+const LABEL_ROOM = 0.93
+
 function HeatmapPage() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/heatmap' })
@@ -82,10 +85,9 @@ function HeatmapPage() {
     search.protocol === 'all' ? data.rows : data.rows.filter((r) => r.protocol === search.protocol)
   const dayFormat = dateFormat({ weekday: 'short', day: '2-digit', month: '2-digit' })
   const step = data.days === 7 ? 1 : 5
-  const dayTicks = Array.from(
-    { length: data.days },
-    (_, i) => data.from + i * 24 * data.hourMs,
-  ).filter((_, i) => i % step === 0)
+  const cells = data.days * 24
+  // A label needs room to its right: a day that only just began gets a line but no date
+  const dayTicks = data.dayStarts.filter((cell, i) => i % step === 0 && cell < cells * LABEL_ROOM)
   const { patterns, falling, offline } = data.findings
   const bands = { ...data.thresholds, mid: data.thresholds.good - 1 }
   const findings = patterns.length + falling.length + offline.length
@@ -179,13 +181,13 @@ function HeatmapPage() {
               <div aria-hidden="true" className="mb-1 grid grid-cols-[220px_minmax(0,1fr)] gap-3">
                 <span />
                 <div className="relative h-4 font-mono text-[11px] text-foreground-subtle">
-                  {dayTicks.map((ts, i) => (
+                  {dayTicks.map((cell) => (
                     <span
-                      key={ts}
+                      key={cell}
                       className="absolute"
-                      style={{ left: `${((i * step) / data.days) * 100}%` }}
+                      style={{ left: `${(cell / cells) * 100}%` }}
                     >
-                      {dayFormat.format(ts)}
+                      {dayFormat.format(data.from + cell * data.hourMs)}
                     </span>
                   ))}
                 </div>
@@ -215,6 +217,7 @@ function HeatmapPage() {
                   </div>
                   <HeatRow
                     cells={row.cells}
+                    dayStarts={data.dayStarts}
                     label={m.heatmap_row_label({ name: row.name, days: data.days })}
                   />
                 </div>

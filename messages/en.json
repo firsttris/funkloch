@@ -72,7 +72,7 @@
   "table_footer_click": "Click a device to open its history",
   "spark_label": "Signal history {range}: {trend}",
   "empty_title": "No devices yet",
-  "empty_text": "Funkloch is waiting for the first device list. Check ZIGBEE2MQTT_MQTT_URL, or start with FUNKLOCH_DEMO=1 to try it out.",
+  "empty_text": "Funkloch is waiting for the first device list. Check ZIGBEE2MQTT_MQTT_URL, OTBR_URL or MATTER_SERVER_URL, or start with FUNKLOCH_DEMO=1 to try it out.",
   "empty_filter": "No device matches this filter.",
   "back_all": "All devices",
   "detail_address": "Address",

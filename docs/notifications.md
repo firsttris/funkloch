@@ -33,7 +33,8 @@ took (the internet was down, say) is tried again every minute until then. One ch
 is enough: the others do not get it later.
 
 Set **Address of this Funkloch** (e.g. `https://funkloch.example.com`) so each message links to the
-device. The language of the messages is set there too.
+device. The language of the messages is set there too (English
+until set; the form offers the language of the page).
 
 ## Channels
 
