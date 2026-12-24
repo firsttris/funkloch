@@ -48,8 +48,8 @@ back within the same minute are one message as well.
 The page of a device has rules of its own:
 
 - **Monitoring**: *muted* sends no notifications. *Ignored* also keeps the device out of the problem
-  tiles and at the end of the list, for something that is unplugged most of the year. Both keep
-  their events and history.
+  tiles and the findings of the heatmap, and at the end of the list, for something that is unplugged
+  most of the year. Both keep their events and history.
 - **Report offline after**: another wait than the general one.
 - **Weak below**: another weak limit, for the traffic light, the heatmap, the chart and the events of
   this device.

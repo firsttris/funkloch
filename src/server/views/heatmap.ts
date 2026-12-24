@@ -37,8 +37,8 @@ export const heatmapView = ({ db, now, settings, adapters }: ViewContext, days: 
       }
     })
     .sort((a, b) => b.badness - a.badness || a.name.localeCompare(b.name))
-  const names = new Map(overview.rows.map((r) => [r.id, r.name]))
   const watched = overview.rows.filter(isWatched)
+  const names = new Map(watched.map((r) => [r.id, r.name]))
   const states = adapterStates(adapters)
 
   return {
