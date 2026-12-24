@@ -65,6 +65,28 @@ test.describe('device list', () => {
     await expect(rows.first()).toContainText('Taster Bad')
   })
 
+  test('an ignored device is no problem any more and last in the list', async ({ page }) => {
+    await page.goto('/')
+    const row = page.getByTestId('device-row').filter({ hasText: 'Taster Bad' })
+    await row.getByRole('link').click()
+    const mode = page.getByLabel('Überwachung')
+    const save = page.getByRole('button', { name: 'Regeln speichern' })
+    await expect(async () => {
+      await mode.selectOption('ignored')
+      await expect(save).toBeEnabled({ timeout: 500 })
+    }).toPass()
+    await save.click()
+    await expect(page.getByText('Ignoriert', { exact: true })).toBeVisible()
+    await page.getByRole('link', { name: 'Geräte', exact: true }).first().click()
+    await expect(page.getByTestId('device-row').last()).toContainText('Taster Bad')
+
+    // The other tests share this demo
+    await row.getByRole('link').click()
+    await mode.selectOption('normal')
+    await save.click()
+    await expect(page.getByText('Ignoriert', { exact: true })).toHaveCount(0)
+  })
+
   test('switches the sparkline range', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('radio', { name: '7 Tage' }).click()

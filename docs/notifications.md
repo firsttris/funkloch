@@ -34,6 +34,26 @@ sent any more, so a restart or a newly set up channel does not flood you. A mess
 took (the internet was down, say) is tried again every minute until then. One channel that takes it
 is enough: the others do not get it later.
 
+### Many devices at once
+
+When three or more devices are due to be reported offline, one message speaks for all. If they are
+all behind the same router, it is named: *12 devices offline: Socket cellar and all behind it*. The
+router is the one closest to the coordinator or border router behind which every device is offline,
+from the last map before the outage. As soon as the first of them is due, the others behind that
+router are reported with it, even if their own wait is not over. Three or more devices that come
+back within the same minute are one message as well.
+
+### Rules for a single device
+
+The page of a device has rules of its own:
+
+- **Monitoring**: *muted* sends no notifications. *Ignored* also keeps the device out of the problem
+  tiles and at the end of the list, for something that is unplugged most of the year. Both keep
+  their events and history.
+- **Report offline after**: another wait than the general one.
+- **Weak below**: another weak limit, for the traffic light, the heatmap, the chart and the events of
+  this device.
+
 Set **Address of this Funkloch** (e.g. `https://funkloch.example.com`) so each message links to the
 device. The language of the messages is set there too (English
 until set; the form offers the language of the page).
@@ -65,6 +85,10 @@ A `POST` with `Content-Type: application/json` to the URL:
   "url": "https://funkloch.example.com/devices/7"
 }
 ```
+
+One message for many devices has the type `offline_many` or `online_many`, `device: null`, and two
+more fields: `devices`, a list of `{ id, name, address }`, and `cause`, the router they are behind
+or `null`. An automation that waits for `offline` should listen to `offline_many` too.
 
 `device` is `null` for events without a device (bridge, channel); `url` is `null` without a public
 address.

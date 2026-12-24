@@ -1,4 +1,6 @@
 import '@tanstack/react-start/server-only'
+import { thresholdsFor } from '~/core/device-rules'
+import { isWatched } from '~/core/overview'
 import { dayStarts, heatmapRow } from '~/core/patterns'
 import { hourStart } from '~/core/rollup'
 import { DAY, HOUR } from '~/core/types'
@@ -20,7 +22,12 @@ export const heatmapView = ({ db, now, settings, adapters }: ViewContext, days: 
   const cells = Map.groupBy(hourlyCells(db, from), (c) => c.deviceId)
   const rows = overview.rows
     .map((row) => {
-      const line = heatmapRow(cells.get(row.id) ?? [], from, hours, settings.thresholds)
+      const line = heatmapRow(
+        cells.get(row.id) ?? [],
+        from,
+        hours,
+        thresholdsFor(settings.thresholds, row.rules),
+      )
       return {
         id: row.id,
         name: row.name,
@@ -31,6 +38,7 @@ export const heatmapView = ({ db, now, settings, adapters }: ViewContext, days: 
     })
     .sort((a, b) => b.badness - a.badness || a.name.localeCompare(b.name))
   const names = new Map(overview.rows.map((r) => [r.id, r.name]))
+  const watched = overview.rows.filter(isWatched)
   const states = adapterStates(adapters)
 
   return {
@@ -59,10 +67,8 @@ export const heatmapView = ({ db, now, settings, adapters }: ViewContext, days: 
             ]
           : [],
       ),
-      falling: overview.rows
-        .filter((r) => r.trend === 'down')
-        .map((r) => ({ id: r.id, name: r.name })),
-      offline: overview.rows
+      falling: watched.filter((r) => r.trend === 'down').map((r) => ({ id: r.id, name: r.name })),
+      offline: watched
         .filter((r) => r.status === 'offline')
         .map((r) => ({ id: r.id, name: r.name, lastSeen: r.lastSeen })),
     },

@@ -6,9 +6,10 @@ import { getCookie } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { PROTOCOLS } from '~/adapters/registry'
 import { passwordProblem, SESSION_COOKIE } from '~/core/auth'
+import { deviceRulesSchema } from '~/core/device-rules'
 import { mergeDevices, removeDevice } from '~/db/merge'
 import { activeDevices } from '~/db/queries'
-import { setCustomName } from '~/db/store'
+import { setCustomName, setDeviceRules } from '~/db/store'
 import { deleteOtherSessions, setAdminPassword, verifyAdminPassword } from '../auth'
 import { getRuntime } from '../runtime'
 import { adapterStates } from '../views/shared'
@@ -54,6 +55,10 @@ export const renameDevice = createServerFn({ method: 'POST' })
   .handler(({ data }) => ({ ok: setCustomName(getRuntime().db, data.id, data.name) }))
 
 const deviceId = z.number().int().positive()
+
+export const saveDeviceRules = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: deviceId, rules: deviceRulesSchema }))
+  .handler(({ data }) => ({ ok: setDeviceRules(getRuntime().db, data.id, data.rules) }))
 
 /** Hides a device that is gone for good, e.g. the old entry of a re-commissioned Thread device */
 export const hideDevice = createServerFn({ method: 'POST' })

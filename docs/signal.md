@@ -25,7 +25,8 @@ says more than the comparison of two.
 | **Unknown** | no reading yet |
 
 Without a reading in the last hour the latest hourly median counts. Both thresholds can be
-changed under **Settings**.
+changed under **Settings**, the weak one also
+[for a single device](notifications.md#rules-for-a-single-device).
 
 ## Trend
 

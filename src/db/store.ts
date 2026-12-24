@@ -1,6 +1,7 @@
 // Writes observations into the database. Each function is one step; the ingest in
 // src/server/ingest.ts decides when to call which.
 import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
+import type { DeviceRules } from '~/core/device-rules'
 import { diffDevices } from '~/core/devices'
 import { type EventKind, parentChangesBetween } from '~/core/events'
 import type { DeviceInfo, Measurement, PowerSource, Role, Topology, TxCounters } from '~/core/types'
@@ -372,6 +373,15 @@ export const storeBridgeState = (db: Db, protocol: string, online: boolean, ts: 
     deviceId: null,
   })
 }
+
+/** What the user set for this device alone */
+export const setDeviceRules = (db: Db, deviceId: number, rules: DeviceRules) =>
+  db
+    .update(devices)
+    .set({ rules })
+    .where(eq(devices.id, deviceId))
+    .returning({ id: devices.id })
+    .get() !== undefined
 
 /** A name of the user's own, e.g. for Thread devices that only have an address; empty clears it */
 export const setCustomName = (db: Db, deviceId: number, name: string) => {

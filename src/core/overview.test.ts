@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
+import { rulesOf } from './device-rules'
 import { buildOverview, type OverviewDevice } from './overview'
+import { DEFAULT_THRESHOLDS } from './score'
 import { HOUR } from './types'
 
 const now = 1000 * HOUR + 30 * 60_000
@@ -13,6 +15,7 @@ const device = (id: number, name: string, protocol = 'zigbee', online = true): O
   role: 'router',
   online,
   battery: null,
+  rules: rulesOf(null),
   lastSeen: now,
 })
 const flat = (value: number, hours = 72) =>
@@ -41,6 +44,7 @@ describe('buildOverview', () => {
       [3, flat(20)],
     ]),
     via: new Map([[3, 'Thermostat Büro']]),
+    thresholds: DEFAULT_THRESHOLDS,
   })
 
   test('sorts worst first and keeps devices without data last', () => {
@@ -68,5 +72,30 @@ describe('buildOverview', () => {
       down: 0,
     })
     expect(result.rows.find((r) => r.id === 3)?.via).toBe('Thermostat Büro')
+  })
+
+  test('an ignored device is last and no problem; an own limit decides what is weak', () => {
+    const { rows, counts } = buildOverview({
+      now,
+      rangeHours: 24,
+      devices: [
+        { ...device(1, 'Weihnachtsstern', 'zigbee', false), rules: rulesOf({ mode: 'ignored' }) },
+        { ...device(2, 'Keller'), rules: rulesOf({ weak: 10 }) },
+        device(3, 'Flur'),
+      ],
+      recentScores: new Map([
+        [2, [15]],
+        [3, [15]],
+      ]),
+      hourly: new Map(),
+      via: new Map(),
+      thresholds: DEFAULT_THRESHOLDS,
+    })
+    expect(rows.map((r) => [r.name, r.status])).toEqual([
+      ['Flur', 'weak'],
+      ['Keller', 'mid'],
+      ['Weihnachtsstern', 'offline'],
+    ])
+    expect(counts).toMatchObject({ total: 3, offline: 0, weak: 1 })
   })
 })

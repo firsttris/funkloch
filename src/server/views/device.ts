@@ -12,6 +12,7 @@ import {
   rawChart,
   usesRawSamples,
 } from '~/core/detail'
+import { rulesOf, thresholdsFor } from '~/core/device-rules'
 import { deviceStatus } from '~/core/devices'
 import { hourlySeries } from '~/core/rollup'
 import { routerFinding } from '~/core/router-finding'
@@ -109,6 +110,7 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
   const device = deviceById(db, data.id)
   if (!device) return null
   const from = now - RANGES[data.range]
+  const thresholds = thresholdsFor(settings.thresholds, device.rules)
   const meta = PROTOCOLS[device.protocol]
   const weekHourly = hourlyOf(db, device.id, now - 30 * DAY)
   const chart = usesRawSamples(data.range)
@@ -169,13 +171,19 @@ export const deviceView = ({ db, now, settings }: ViewContext, id: number, range
       lastSeen: device.lastSeen,
       online: device.online,
       unverifiedSince: device.unverifiedSince,
+      rules: rulesOf(device.rules),
     },
-    status: deviceStatus(device.online, score, settings.thresholds),
+    /** What holds for a device without rules of its own */
+    general: {
+      weak: settings.thresholds.weak,
+      offlineMinutes: settings.rules.offline.minutes,
+    },
+    status: deviceStatus(device.online, score, thresholds),
     trend: trend(medians, now),
     current: latest
       ? { raw: latest.raw, text: meta?.formatRaw(latest) ?? String(latest.raw) }
       : null,
-    weakRaw: meta?.rawAtScore?.(settings.thresholds.weak) ?? null,
+    weakRaw: meta?.rawAtScore?.(thresholds.weak) ?? null,
     kpis: {
       ...detailKpis(weekHourly, samplesSince(db, device.id, now - 48 * HOUR), now),
       parentChanges: parentChanges(

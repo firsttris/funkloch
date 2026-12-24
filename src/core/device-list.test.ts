@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { matches, nextSort, parseSort, sortRows } from './device-list'
+import { rulesOf } from './device-rules'
 import type { OverviewRow } from './overview'
 
 const row = (name: string, more: Partial<OverviewRow> = {}): OverviewRow => ({
@@ -13,6 +14,7 @@ const row = (name: string, more: Partial<OverviewRow> = {}): OverviewRow => ({
   online: true,
   lastSeen: 0,
   battery: null,
+  rules: rulesOf(null),
   status: 'good',
   score: 80,
   spark: [],

@@ -1,6 +1,6 @@
 // Reads for the pages. The shaping into rows and numbers is done by the pure functions in
 // src/core; these only fetch.
-import { and, asc, desc, eq, gte, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, notInArray, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { hourStart } from '~/core/rollup'
 import { median } from '~/core/stats'
@@ -87,6 +87,26 @@ export const parentNames = (db: Db) => {
     .where(and(inArray(links.snapshotId, ids), eq(links.parent, true)))
     .all()
   return new Map(rows.map((r) => [r.fromId, displayName(r)]))
+}
+
+/** Device id → its parent, from the last snapshot of a protocol up to `ts` */
+export const parentsAt = (db: Db, protocol: string, ts: number) => {
+  const snapshot = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(and(eq(snapshots.protocol, protocol), lte(snapshots.ts, ts)))
+    .orderBy(desc(snapshots.ts))
+    .limit(1)
+    .get()
+  if (!snapshot) return new Map<number, number>()
+  return new Map(
+    db
+      .select({ from: links.fromId, to: links.toId })
+      .from(links)
+      .where(and(eq(links.snapshotId, snapshot.id), eq(links.parent, true)))
+      .all()
+      .map((l) => [l.from, l.to]),
+  )
 }
 
 type LatestSample = { raw: number; lqi: number | null; rssi: number | null; ts: number }

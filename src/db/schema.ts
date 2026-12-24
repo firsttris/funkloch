@@ -8,6 +8,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
+import type { DeviceRules } from '~/core/device-rules'
 
 // All timestamps are milliseconds since the epoch.
 
@@ -21,6 +22,8 @@ export const devices = sqliteTable(
     address: text('address').notNull(),
     name: text('name').notNull(),
     customName: text('custom_name'),
+    /** What the user set for this device alone (core/device-rules.ts); null: nothing */
+    rules: text('rules', { mode: 'json' }).$type<DeviceRules>(),
     role: text('role').notNull().default('unknown'),
     model: text('model'),
     vendor: text('vendor'),

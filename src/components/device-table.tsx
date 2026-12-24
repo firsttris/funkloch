@@ -2,7 +2,7 @@
 // TanStack Table: the rows arrive sorted.
 import { Link } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, BellOff } from 'lucide-react'
 import { useMemo } from 'react'
 import { parseSort, SORT_KEYS, type SortKey } from '~/core/device-list'
 import { cn } from '~/lib/cn'
@@ -32,6 +32,15 @@ const WIDTHS: Record<string, string> = {
   via: 'minmax(140px,1.4fr)',
 }
 
+const Silenced = ({ mode }: { mode: Row['rules']['mode'] }) =>
+  mode === 'normal' ? null : (
+    <BellOff
+      role="img"
+      aria-label={mode === 'muted' ? m.badge_muted() : m.badge_ignored()}
+      className="ml-1.5 inline size-3.5 text-foreground-subtle"
+    />
+  )
+
 const useColumns = (
   now: number,
   rangeShort: string,
@@ -55,6 +64,7 @@ const useColumns = (
                 className="font-semibold no-underline hover:text-zigbee"
               >
                 {c.getValue()}
+                <Silenced mode={c.row.original.rules.mode} />
               </Link>
               <span className="truncate text-xs text-foreground-subtle">
                 {modelText(c.row.original.vendor, c.row.original.model)}

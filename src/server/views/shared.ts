@@ -1,6 +1,7 @@
 import '@tanstack/react-start/server-only'
 import { PROTOCOLS } from '~/adapters/registry'
 import type { Adapter } from '~/adapters/types'
+import { rulesOf, thresholdsFor } from '~/core/device-rules'
 import { deviceStatus } from '~/core/devices'
 import { buildOverview, currentScore } from '~/core/overview'
 import type { Thresholds } from '~/core/score'
@@ -47,7 +48,11 @@ export const deviceStatuses = (db: Db, now: number, thresholds: Thresholds) => {
   return new Map(
     listedDevices(db).map((d) => [
       d.id,
-      deviceStatus(d.online, currentScore(recent.get(d.id), hourly.get(d.id)), thresholds),
+      deviceStatus(
+        d.online,
+        currentScore(recent.get(d.id), hourly.get(d.id)),
+        thresholdsFor(thresholds, d.rules),
+      ),
     ]),
   )
 }
@@ -68,6 +73,7 @@ export const deviceRows = (db: Db, now: number, rangeHours: number, thresholds: 
       online: d.online,
       lastSeen: d.lastSeen,
       battery: d.battery,
+      rules: rulesOf(d.rules),
     })),
     recentScores: recentScores(db, now - HOUR),
     hourly: hourlyMedians(db, now - Math.max(rangeHours * HOUR, 3 * DAY), now),

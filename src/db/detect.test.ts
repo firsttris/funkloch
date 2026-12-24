@@ -76,6 +76,18 @@ describe('detectBattery', () => {
 })
 
 describe('detectSignal', () => {
+  test('a limit of its own replaces the general one', () => {
+    const db = setup()
+    db.update(devices)
+      .set({ rules: { mode: 'normal', offlineMinutes: null, weak: 5 } })
+      .run()
+    const readings = Array.from({ length: 5 }, (_, i) => sample(T0 - i * MINUTE, 12))
+    storeBatch(db, readings, [])
+    expect(detectSignal(db, T0, thresholds, 30)).toBe(0)
+    db.update(devices).set({ rules: null }).run()
+    expect(detectSignal(db, T0, thresholds, 30)).toBe(1)
+  })
+
   test('weak once, recovered once, with the value in the text', () => {
     const db = setup()
     storeBatch(db, [sample(T0, 10), sample(T0 + MINUTE, 12)], [])

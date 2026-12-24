@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 import { z } from 'zod'
 import { AppHeader } from '~/components/app-header'
 import { DeviceLinks } from '~/components/device-links'
+import { DeviceRulesCard } from '~/components/device-rules-card'
 import { DeviceTitle } from '~/components/device-title'
 import { KpiCard } from '~/components/kpi-card'
 import {
@@ -148,6 +149,9 @@ function DevicePage() {
                     trend: trendLabel(data.trend),
                   })}
             </Badge>
+            {device.rules.mode !== 'normal' ? (
+              <Badge>{device.rules.mode === 'muted' ? m.badge_muted() : m.badge_ignored()}</Badge>
+            ) : null}
           </div>
           {device.unverifiedSince !== null ? (
             <p role="note" className="m-0 max-w-3xl text-[13px] text-foreground-muted">
@@ -323,6 +327,13 @@ function DevicePage() {
 
           <DeviceLinks data={data} />
         </div>
+
+        <DeviceRulesCard
+          key={`rules-${device.id}`}
+          id={device.id}
+          rules={device.rules}
+          general={data.general}
+        />
 
         <Card className="px-[18px] pt-4 pb-2">
           <CardTitle className="mb-1.5">{m.events_title()}</CardTitle>
