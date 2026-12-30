@@ -16,7 +16,7 @@ shows the newest 1000 of the range; the CSV has all.
 
 | Kind | Events |
 |---|---|
-| Offline | **offline** (reported or silent), **back online**, **status unknown** (a Thread child's outage ends because its parent router does not answer) |
+| Offline | **offline** (reported or silent), **back online**, **status unknown** (a Thread child's outage ends because its parent router does not answer; sent only after a sent *offline*) |
 | Signal | **below threshold** (median below *weak* for 30 minutes; back 5 points above it), **falling trend**, **recurring pattern**, **many transmit errors** (Thread router, 5 % over 24 hours, normal below 3 %) |
 | Battery | **battery low** (15 % by default; again only after it rose 10 points above that) |
 | Topology | **parent changed**, **role changed** |
@@ -42,7 +42,7 @@ Switch each kind on or off under **Events → Notifications**:
 
 | Rule | Default | |
 |---|---|---|
-| Device offline | on, after 60 minutes | back within the wait: nothing is sent; *back online* only follows a sent *offline* |
+| Device offline | on, after 60 minutes | back within the wait: nothing is sent; *back online* and *status unknown* only follow a sent *offline* |
 | Signal below threshold | on, after 30 minutes | *recovered* only follows a sent *below threshold* |
 | Trend falling | on | |
 | Recurring pattern | on | |

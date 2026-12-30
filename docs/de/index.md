@@ -43,8 +43,8 @@ und WLAN auf einer Skala von 0 bis 100 %, dazu der 2,4-GHz-Energiescan je Kanal.
 [Signal, Trend und Erreichbarkeit](../signal.md)
 </div>
 <div class="showcase-shot" markdown>
-![Geräteliste in Funkloch: Zigbee- und Thread-Geräte mit Signalbalken, 24-Stunden-Sparkline, Trend, zuletzt gesehen und übergeordnetem Gerät, das schlechteste zuerst](../screenshots/devices.png#only-light){ width="1440" height="1967" loading="lazy" }
-![Geräteliste in Funkloch: Zigbee- und Thread-Geräte mit Signalbalken, 24-Stunden-Sparkline, Trend, zuletzt gesehen und übergeordnetem Gerät, das schlechteste zuerst](../screenshots/devices-dark.png#only-dark){ width="1440" height="1967" loading="lazy" }
+![Geräteliste in Funkloch: Zigbee- und Thread-Geräte mit Signalbalken, 24-Stunden-Sparkline, Trend, zuletzt gesehen und Parent, das schlechteste zuerst](../screenshots/devices.png#only-light){ width="1440" height="1967" loading="lazy" }
+![Geräteliste in Funkloch: Zigbee- und Thread-Geräte mit Signalbalken, 24-Stunden-Sparkline, Trend, zuletzt gesehen und Parent, das schlechteste zuerst](../screenshots/devices-dark.png#only-dark){ width="1440" height="1967" loading="lazy" }
 </div>
 </div>
 
@@ -55,7 +55,7 @@ und WLAN auf einer Skala von 0 bis 100 %, dazu der 2,4-GHz-Energiescan je Kanal.
 ## Seit Freitag wird es schlechter { #getting-worse-since-friday }
 
 Jede Nachricht der letzten 24 Stunden, der Stundenmedian mit Min-Max-Band für 7 und 30 Tage,
-Offline-Zeiten und die Schwach-Schwelle sind eingezeichnet. Wechsel des übergeordneten Geräts sind im
+Offline-Zeiten und die Schwach-Schwelle sind eingezeichnet. Parent-Wechsel sind im
 Diagramm markiert: So steht der Verlauf vor und nach einem neuen Repeater nebeneinander.
 
 [Signal, Trend und Erreichbarkeit](../signal.md)
@@ -125,7 +125,7 @@ ob ihr Signal besser geworden ist.
 
 ## Eine Nachricht, bevor das Gerät weg ist { #a-message-before-the-device-is-gone }
 
-Offline und wieder da, unter dem Schwellwert, fallender Trend, wiederkehrendes Muster, Eltern- oder
+Offline und wieder da, unter dem Schwellwert, fallender Trend, wiederkehrendes Muster, Parent- oder
 Rollenwechsel, neues oder entferntes Gerät, neue Netzadresse, Kanal gestört; *Status unbekannt* statt offline,
 wenn ein Thread-Router für seine Kinder nicht antwortet. Benachrichtigungen per ntfy, Webhook oder MQTT, mit
 Wartezeit, sodass ein kurzer Aussetzer nichts sendet.
@@ -133,8 +133,8 @@ Wartezeit, sodass ein kurzer Aussetzer nichts sendet.
 [Ereignisse und Benachrichtigungen](../notifications.md)
 </div>
 <div class="showcase-shot" markdown>
-![Ereignisse in Funkloch: offline, schwaches Signal, fallender Trend und Elternwechsel nach Tagen, mit Benachrichtigungsregeln für ntfy, Webhook und MQTT](../screenshots/events.png#only-light){ width="1440" height="1242" loading="lazy" }
-![Ereignisse in Funkloch: offline, schwaches Signal, fallender Trend und Elternwechsel nach Tagen, mit Benachrichtigungsregeln für ntfy, Webhook und MQTT](../screenshots/events-dark.png#only-dark){ width="1440" height="1242" loading="lazy" }
+![Ereignisse in Funkloch: offline, schwaches Signal, fallender Trend und Parent-Wechsel nach Tagen, mit Benachrichtigungsregeln für ntfy, Webhook und MQTT](../screenshots/events.png#only-light){ width="1440" height="1242" loading="lazy" }
+![Ereignisse in Funkloch: offline, schwaches Signal, fallender Trend und Parent-Wechsel nach Tagen, mit Benachrichtigungsregeln für ntfy, Webhook und MQTT](../screenshots/events-dark.png#only-dark){ width="1440" height="1242" loading="lazy" }
 </div>
 </div>
 

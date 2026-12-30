@@ -16,6 +16,8 @@ You get:
 - **Wi-Fi devices** with the signal of their access point, as a network of their own.
 - **Names, makers, battery and reachability** of every Matter device.
 
+Matter devices on Ethernet are left out.
+
 ## What it reads
 
 Funkloch only reads: it never writes an attribute, invokes a command, commissions or sets

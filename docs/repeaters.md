@@ -34,7 +34,7 @@ Every router's page answers this from the latest network map:
 |---|---|
 | **Connected directly** | devices whose parent it is |
 | **Go through it** | every device whose way to the coordinator or border router leads through it |
-| **Uplink** | its link to the next device towards the root, both directions; the weaker counts, weak below score 25 (e.g. LQI 64) |
+| **Uplink** | its link to the next device towards the root: first how it hears that device, then how it is heard; the weaker counts, weak below score 25 (e.g. LQI 64) |
 | **Covered** | every neighbor (not root, not uplink) is heard at least as well by another router |
 
 | Situation | What to do |

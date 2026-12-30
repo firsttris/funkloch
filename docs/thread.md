@@ -13,7 +13,8 @@ Border routers from Apple, Google, Eve or Aqara have no such API: use [Matter](m
 ## Newer images: `/api`
 
 With ot-br-posix from 2024 on you get the devices, their signal, the network map, transmit errors
-and the energy per channel. Funkloch only reads, plus it asks the routers for diagnostics.
+and the energy per channel. Funkloch only reads; it asks the routers for diagnostics and the border router for an energy
+scan.
 
 <details>
 <summary>What it asks the border router, and how often</summary>
