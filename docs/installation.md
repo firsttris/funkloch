@@ -5,12 +5,16 @@ description: >-
 
 # Installation
 
-Funkloch is one container image for amd64 and arm64: `tristanteu/funkloch` on Docker Hub. It
-keeps everything in one SQLite file in `/data` and listens on port 8090.
+Funkloch is one container image for amd64 and arm64, `tristanteu/funkloch` on Docker Hub. It keeps
+everything in one SQLite file in `/data` and listens on port 8090. Start it with
+[Podman](#podman-quadlet) or [Docker Compose](#docker-compose), then
+[set your password](#first-start).
+
+Set only the variables of the networks you have, see [Environment variables](#environment-variables).
 
 ## Podman Quadlet
 
-`~/.config/containers/systemd/funkloch.container` (rootless) or
+Save as `~/.config/containers/systemd/funkloch.container` (rootless) or
 `/etc/containers/systemd/funkloch.container`:
 
 ```ini
@@ -42,8 +46,8 @@ systemctl --user daemon-reload
 systemctl --user start funkloch
 ```
 
-`podman auto-update` (or its timer, `systemctl --user enable --now podman-auto-update.timer`) pulls
-new releases.
+`podman auto-update` pulls new releases; to run it on a timer,
+`systemctl --user enable --now podman-auto-update.timer`.
 
 ## Docker Compose
 
@@ -68,116 +72,123 @@ volumes:
   funkloch-data:
 ```
 
-With `network_mode: host`, `localhost` is the server itself. Without host networking, publish the
-port (`ports: ["8090:8090"]`) and use addresses the container can reach, e.g. the broker's
-container name in the same Compose network.
+With `network_mode: host`, `localhost` is the server itself. Without it, publish the port
+(`ports: ["8090:8090"]`) and use addresses the container can reach, such as the broker's container
+name in the same Compose network.
 
-!!! note "Bind mount instead of a volume"
-    The container runs as user `bun` (uid 1000). A host directory needs to belong to it:
-    `chown 1000:1000 ./data`, or with Podman `Volume=./data:/data:U` (add `Z` under SELinux:
-    `:U,Z`). If it cannot write there, Funkloch stops at start with
-    `Funkloch (uid 1000) cannot write to /data (owned by …)` and names the fix.
+> [!NOTE]
+> **Using a host folder instead of a volume?** The container runs as user `bun` (uid 1000), so run
+> `chown 1000:1000 ./data`, or with Podman use `Volume=./data:/data:U` (`:U,Z` under SELinux).
+> Otherwise Funkloch stops at start with
+> `Funkloch (uid 1000) cannot write to /data (owned by …)` and names the fix.
 
 ## First start
 
-Open `http://<host>:8090`. The first visit asks for the admin password (at least 10 characters);
-until then anyone who reaches the port could set it, so do this right after the start, or start with
-`FUNKLOCH_ADMIN_PASSWORD`, which sets the first password so that `/setup` is never open. Funkloch
-then signs you in for 30 days per browser. A page that stays open after its session ended (a
-logout elsewhere, a password change) goes to the login with its next click.
+Open `http://<host>:8090` and set the admin password (at least 10 characters).
 
-Forgot the password? Start once with `FUNKLOCH_RESET_PASSWORD=1`: it removes the password and
-every session, and the next visit sets a new one (or `FUNKLOCH_ADMIN_PASSWORD` does). Remove the variable again afterwards.
+> [!WARNING]
+> Do this right after the start: until then anyone who reaches the port can set it. Or set
+> `FUNKLOCH_ADMIN_PASSWORD` as the first password, so `/setup` is never open.
+
+You stay signed in for 30 days per browser.
+
+### Forgot the password?
+
+1. Start once with `FUNKLOCH_RESET_PASSWORD=1`. It removes the password and all sessions.
+2. Set a new one on the next visit, or with `FUNKLOCH_ADMIN_PASSWORD`.
+3. Remove `FUNKLOCH_RESET_PASSWORD` again.
 
 ## Environment variables
 
-Each network is on when its variable is set; everything else has a default.
+A network is on when its variable is set. Everything else has a default.
 
 | Variable | Meaning | Default |
 |---|---|---|
 | `ZIGBEE2MQTT_MQTT_URL` | MQTT broker of Zigbee2MQTT, e.g. `mqtt://localhost:1883` or `mqtts://…`; empty: Zigbee off | |
 | `ZIGBEE2MQTT_MQTT_USER`, `ZIGBEE2MQTT_MQTT_PASSWORD` | broker login | |
 | `ZIGBEE2MQTT_BASE_TOPIC` | Zigbee2MQTT base topic | `zigbee2mqtt` |
-| `ZIGBEE2MQTT_NETWORKMAP_HOURS` | hours between two network maps until changed in the settings, at least 1 | `6` |
+| `ZIGBEE2MQTT_NETWORKMAP_HOURS` | hours between network maps until changed in the settings, at least 1 | `6` |
 | `OTBR_URL` | REST API of the OpenThread Border Router, e.g. `http://localhost:8081`; empty: Thread off | |
-| `MATTER_SERVER_URL` | WebSocket of matterjs-server, e.g. `ws://localhost:5580/ws`; empty: Matter off. See [Matter](matter.md) | |
-| `MATTER_POLL_MINUTES` | minutes between two reads of the neighbor tables and Wi-Fi signals, 5 to 1440 | `15` |
-| `PORT` | port of the web UI | `8090` |
-| `DATA_DIR` | folder of the SQLite database | `/data` |
-| `TZ` | time zone for day boundaries, the heatmap, the 3 a.m. jobs and every date and time on the pages, whatever the browser's zone | `UTC` |
+| `MATTER_SERVER_URL` | WebSocket of [matterjs-server](matter.md), e.g. `ws://localhost:5580/ws`; empty: Matter off | |
+| `MATTER_POLL_MINUTES` | minutes between reads of Matter neighbor tables and Wi-Fi signals, 5 to 1440 | `15` |
+| `PORT` | port of the web interface | `8090` |
+| `DATA_DIR` | folder of the database | `/data` |
+| `TZ` | time zone for day boundaries, heatmap, the 3 a.m. jobs and all times on the pages, whatever the browser says | `UTC` |
 | `LOG_LEVEL` | `trace` to `fatal` | `info` |
-| `FUNKLOCH_ADMIN_PASSWORD` | the first admin password, 10 to 200 characters; only used while none is set, so a password changed in the settings stays | |
+| `FUNKLOCH_ADMIN_PASSWORD` | first admin password, 10 to 200 characters; ignored once a password is set | |
 | `FUNKLOCH_RESET_PASSWORD` | `1`: forget the admin password at start | |
-| `FUNKLOCH_DEMO` | `1`: a demo network instead of your own, no login | |
-| `FUNKLOCH_DEMO_NOW` | with the demo: an ISO time it stands still at, without live readings (for the screenshots) | |
+| `FUNKLOCH_DEMO` | `1`: a demo network instead of yours, no login | |
+| `FUNKLOCH_DEMO_NOW` | with the demo: an ISO time it stands still at, without live readings (for screenshots) | |
 
-Thresholds, the network map interval, retention, notification rules and channels are set in the
-web UI (**Settings** and **Events**) and kept in the database.
+Thresholds, network map interval, retention and notifications are set in the web interface under
+**Settings** and **Events**.
 
 ## Behind a reverse proxy
 
-Funkloch works on a sub-domain (not under a sub-path). The proxy needs to pass the `Host` header
-(or `X-Forwarded-Host`) and `X-Forwarded-Proto`; with `https` the session cookie is marked
-`Secure`. Form posts from another origin are refused, so the browser must reach Funkloch under the
-address the proxy forwards.
+- Use a sub-domain; a sub-path does not work.
+- Pass `Host` (or `X-Forwarded-Host`) and `X-Forwarded-Proto`. With `https` the session cookie is
+  marked `Secure`.
+- Open Funkloch under the address the proxy forwards: form posts from another origin are refused.
+- Set that address under **Events → Notifications**, so messages link to the device.
+- Compression and live updates (`/api/live`) need no extra settings.
 
-After five wrong passwords within 15 minutes an address waits until the window has passed. The
-address is the last entry of `X-Forwarded-For`, the one the proxy appends, or without a proxy the
-address of the connection; a client that reaches
-the port directly can set that header itself, so do not open the port itself to the internet.
+> [!WARNING]
+> Do not open port 8090 to the internet. After five wrong passwords within 15 minutes an address has
+> to wait, but a client that reaches the port directly can fake its address with `X-Forwarded-For`.
 
-Funkloch compresses pages, scripts and data with gzip itself, so the proxy does not have to.
+### Caddy
 
-The live updates are a server-sent event stream at `/api/live`; Funkloch already sends
-`X-Accel-Buffering: no` for nginx.
+```
+funkloch.example.com {
+    reverse_proxy localhost:8090
+}
+```
 
-=== "Caddy"
+### nginx
 
-    ```
-    funkloch.example.com {
-        reverse_proxy localhost:8090
+```nginx
+server {
+    server_name funkloch.example.com;
+    location / {
+        proxy_pass http://127.0.0.1:8090;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 1h;
     }
-    ```
-
-=== "nginx"
-
-    ```nginx
-    server {
-        server_name funkloch.example.com;
-        location / {
-            proxy_pass http://127.0.0.1:8090;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-Proto $scheme;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_read_timeout 1h;
-        }
-    }
-    ```
-
-Set the public address under **Events → Notifications** as well, so notifications link to the
-device.
+}
+```
 
 ## Health check
 
-`GET /healthz` answers `200` with `{"ok":true,…}` when Funkloch and its database work, otherwise
-`503`. The image runs it every 30 seconds. A network that is away does not make the container
-unhealthy, since restarting Funkloch would not bring it back.
+| Address | Answers `200` when | Otherwise |
+|---|---|---|
+| `GET /healthz` | Funkloch and its database work (`{"ok":true,…}`) | `503` |
+| `GET /readyz` | every network is connected too | `503` with the one that is not |
 
-`GET /readyz` answers `200` only when every network is connected as well, otherwise `503` with the
-adapter that is not: the address for a monitor that should tell you.
+The image checks `/healthz` every 30 seconds; a missing network does not make the container
+unhealthy. Point your monitor at `/readyz` to hear about that.
 
 ## Backup and data
 
-**Settings → Download backup** (`/api/backup`, with a session) saves a consistent copy of the
-database while Funkloch runs. It needs free space in the data folder for one more copy, and keeps
-Funkloch busy for a moment. The file holds everything, the access data of the notification channels
-and the hash of the admin password included, so keep it somewhere safe.
+**Settings → Download backup** (`/api/backup`, signed in) saves a consistent copy while Funkloch
+runs. It needs free space in the data folder for one more copy and keeps Funkloch busy for a moment.
 
-To restore it, stop the container, put the file in place of `/data/funkloch.db`, delete
-`funkloch.db-wal` and `funkloch.db-shm`, and start again. Raw readings are kept 14 days, hourly
-values a year (both in **Settings**); for 100 devices the file stays at a few hundred MB.
+> [!WARNING]
+> The backup holds everything, including the access data of your notification channels and the
+> password hash. Keep it somewhere safe.
+
+To restore:
+
+1. Stop the container.
+2. Put the file in place of `/data/funkloch.db`.
+3. Delete `funkloch.db-wal` and `funkloch.db-shm`.
+4. Start again.
+
+Raw readings are kept 14 days, hourly values a year (both in **Settings**). With 100 devices the
+file stays at a few hundred MB.
 
 ## Update
 
-Pull the new image and restart: `podman auto-update` or `docker compose pull && docker compose up
--d`. The database is migrated at start; a backup before a major release does no harm.
+`podman auto-update`, or `docker compose pull && docker compose up -d`. The database is migrated at
+start; back it up before a major release.
