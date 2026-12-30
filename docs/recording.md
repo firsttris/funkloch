@@ -1,3 +1,8 @@
+---
+description: >-
+  Record what Zigbee2MQTT, the OpenThread Border Router and matterjs-server send, as fixtures for the contract tests.
+---
+
 # Recording fixtures
 
 `bun run record` listens to Zigbee2MQTT and matterjs-server and asks the OpenThread Border

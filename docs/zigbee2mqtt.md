@@ -1,3 +1,8 @@
+---
+description: >-
+  How Funkloch reads Zigbee2MQTT over MQTT: what to set, the one request it sends and how to get better readings.
+---
+
 # Zigbee2MQTT
 
 Funkloch reads Zigbee2MQTT over its MQTT broker. Set `ZIGBEE2MQTT_MQTT_URL` (and the login, if the

@@ -16,7 +16,7 @@ Border Router or your Matter server; read-only, no cloud, open source.
 [![CI](https://github.com/firsttris/funkloch/actions/workflows/ci.yml/badge.svg)](https://github.com/firsttris/funkloch/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/firsttris/funkloch?logo=github&label=release)](https://github.com/firsttris/funkloch/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Ffunkloch-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/funkloch/)
+[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Ffunkloch-4f46e5?logo=astro&logoColor=white)](https://firsttris.github.io/funkloch/)
 [![Docker pulls](https://img.shields.io/docker/pulls/tristanteu/funkloch?logo=docker&logoColor=white)](https://hub.docker.com/r/tristanteu/funkloch)
 
 [Why?](#why-funkloch) •
@@ -267,7 +267,8 @@ network under [Recording fixtures](https://firsttris.github.io/funkloch/recordin
 | `src/server` | Runtime (adapters to ingest to database), login, live updates (SSE), notifications, the pages' data |
 | `src/routes` | The pages and `/healthz`, `/readyz`, `/api/backup`, `/api/live`, `/api/events.csv` |
 | `src/demo` | The demo network |
-| `docs` | The documentation, built with Zensical |
+| `docs` | The documentation |
+| `website` | Builds `docs` into the website, with Astro Starlight |
 
 ## Contributing
 

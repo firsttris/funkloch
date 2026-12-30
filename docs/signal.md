@@ -1,3 +1,8 @@
+---
+description: >-
+  How Funkloch turns readings into a score, a traffic light, a trend and reachability, and how long it keeps the data.
+---
+
 # Signal, trend and reachability
 
 ## Score

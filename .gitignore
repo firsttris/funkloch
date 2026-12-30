@@ -13,6 +13,5 @@ playwright-report/
 coverage/
 /recordings/
 .env
-/site/
+website/.astro/
 **/project.inlang/cache/
-/.cache/

@@ -1,3 +1,8 @@
+---
+description: >-
+  The events Funkloch records and how to get them by ntfy, webhook or MQTT: rules, weekly report, notes and the message format.
+---
+
 # Events and notifications
 
 ## Events

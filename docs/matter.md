@@ -1,3 +1,8 @@
+---
+description: >-
+  Funkloch and matterjs-server: Thread behind any border router and Matter devices on Wi-Fi, with names, battery and reachability.
+---
+
 # Matter (matterjs-server)
 
 Funkloch reads the WebSocket of [matterjs-server](https://github.com/matter-js/matterjs-server), the

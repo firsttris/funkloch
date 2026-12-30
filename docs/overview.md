@@ -1,3 +1,8 @@
+---
+description: >-
+  What Funkloch records and shows: every page of the app at a glance, and where to start with installation, your networks, notifications and repeaters.
+---
+
 # Overview
 
 **A self-hosted dashboard that records the signal quality of every Zigbee2MQTT, Thread

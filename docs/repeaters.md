@@ -1,3 +1,8 @@
+---
+description: >-
+  See whether a Zigbee or Thread repeater does its job, where the network is narrow and where a new router would help.
+---
+
 # Repeaters
 
 A repeater is a router you add where devices receive poorly: a mains-powered Zigbee router, a

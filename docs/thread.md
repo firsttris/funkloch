@@ -1,3 +1,8 @@
+---
+description: >-
+  Funkloch and the OpenThread Border Router: setup, what you see with which image, names, new addresses and routers that do not answer.
+---
+
 # Thread (OpenThread Border Router)
 
 Funkloch reads the REST API of the OpenThread Border Router (ot-br-posix), usually on port 8081.

@@ -1,3 +1,8 @@
+---
+description: >-
+  Install Funkloch with Podman Quadlet or Docker Compose: environment variables, first password, reverse proxy, health checks, backup and updates.
+---
+
 # Installation
 
 Funkloch is one container image for amd64 and arm64: `tristanteu/funkloch` on Docker Hub. It
