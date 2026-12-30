@@ -22,7 +22,8 @@ Bun, TanStack Start (React, rendered by TanStack Redact) with Router, Query and 
 and English), Biome, Vitest, Playwright.
 
 `bun run build` bundles everything into `dist/`, which `serve.ts` serves with `Bun.serve`, so the
-image needs no `node_modules`. On SIGTERM or SIGINT it closes the server, stops adapters and jobs,
+image needs no `node_modules`. On SIGTERM or SIGINT it logs
+`shutting down`, closes the server, stops adapters and jobs,
 writes what is buffered and exits with 0.
 
 ## Architecture

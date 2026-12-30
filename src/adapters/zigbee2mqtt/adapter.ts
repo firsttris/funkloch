@@ -61,6 +61,8 @@ export const createZigbee2mqttAdapter = (options: Zigbee2mqttOptions): Adapter =
 
   const requestTopology = () => {
     lastRequest = Date.now()
+    // No routing tables: each router that does not answer for them (Tuya TS011F among them) would
+    // cost the scan a timeout of about 25 s
     client?.publish(
       `${options.baseTopic}/bridge/request/networkmap`,
       JSON.stringify({ type: 'raw', routes: false }),
