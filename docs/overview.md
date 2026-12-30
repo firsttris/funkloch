@@ -5,44 +5,49 @@ description: >-
 
 # Overview
 
-**A self-hosted dashboard that records the signal quality of every Zigbee2MQTT, Thread
-(OpenThread Border Router) and Matter (matterjs-server, Thread and Wi-Fi) device over time.** It
-shows which devices get worse over days, which drop out and how they are connected, instead of one
-snapshot. One container next to Zigbee2MQTT, your border router or your Matter server, read-only,
-no cloud.
+Funkloch records the signal of every Zigbee2MQTT, Thread and Matter device over time, so you see
+which devices get worse, which drop out and how they are connected. It only reads: no cloud, and
+nothing on your network is switched or changed.
 
-![Funkloch network map: the coordinator on top, each router with the devices that connect through it, signal bars on every link, a weak link that many devices hang on marked as a bottleneck](screenshots/hero.png)
+<div class="grid cards" markdown>
 
-![Funkloch device list: Zigbee and Thread devices with traffic light, signal bar, 24-hour sparkline, trend and parent device, worst first](screenshots/devices.png)
+- [Install Funkloch](installation.md): one container with Podman or Docker.
+- [Zigbee2MQTT](zigbee2mqtt.md): connect your MQTT broker.
+- [Thread](thread.md): connect your OpenThread Border Router.
+- [Matter](matter.md): connect matterjs-server, also for Wi-Fi devices.
+- [Signal, trend and reachability](signal.md): what the traffic light means.
+- [Events and notifications](notifications.md): get told by ntfy, webhook or MQTT.
+- [Repeaters](repeaters.md): check whether a router helps.
+- [Development](development.md): run it from source and contribute.
 
-## What it shows
+</div>
 
-| Page | What is on it |
-|---|---|
-| **Devices** | traffic light, signal, battery, 24 h or 7 day sparkline, 72 h trend, last seen and parent of every device, worst first, with a search, a room filter and every column sortable; key figures and the 2.4 GHz energy scan |
-| **Note** | the signal of every device before and after [something you changed](notifications.md#notes-did-it-help) |
-| **Device** | raw value chart (LQI for Zigbee, RSSI for Thread and Wi-Fi) for 24 hours, 7 or 30 days, messages per hour, parent changes, connections, events and [rules for this device](notifications.md#rules-for-a-single-device) |
-| **Network map** | the mesh from the latest Zigbee network map, Thread diagnostics or Matter neighbor tables as a tree: routers below the coordinator or border router, Wi-Fi devices below their access point, their devices listed under them; search, problems only, a device's way to the root lit up, older snapshots |
-| **Heatmap** | every device by hour over 7 or 30 days, recurring weak hours and slow declines |
-| **Events** | offline and back, weak signal, falling trend, parent and role changes, new and removed devices, noisy channel; CSV export and notification rules |
-| **Settings** | thresholds, intervals, retention, names for devices, password |
-
-## Next steps
-
-- [Install Funkloch](installation.md) with Podman Quadlet or Docker Compose.
-- What it reads from [Zigbee2MQTT](zigbee2mqtt.md), the [Thread border router](thread.md) and
-  [matterjs-server](matter.md).
-- How the [score, trend and reachability](signal.md) are worked out.
-- [Notifications](notifications.md) by ntfy, webhook or MQTT.
-
-Try it without a network of your own:
+Try it without a network of your own, on <http://localhost:8090>:
 
 ```bash
 docker run --rm -p 8090:8090 -e FUNKLOCH_DEMO=1 tristanteu/funkloch
 ```
 
+## What it shows
+
+![Funkloch device list: Zigbee and Thread devices with traffic light, signal bar, 24-hour sparkline, trend and parent device, worst first](screenshots/devices.png)
+
+| Page | What you find there |
+|---|---|
+| **Devices** | every device, worst first: traffic light, signal, battery, sparkline, 72 h trend, last seen, parent; search, room filter, sortable columns, key figures and the 2.4 GHz energy scan |
+| **Device** | the signal over 24 hours, 7 or 30 days, messages per hour, parent changes, connections, events, [rules for this device](notifications.md#rules-for-a-single-device) |
+| **Network map** | the mesh as a tree, Wi-Fi devices below their access point; search, problems only, a device's way to the root, older snapshots |
+| **Heatmap** | every device by hour over 7 or 30 days, recurring weak hours and slow declines |
+| **Events** | what changed, CSV export, notification rules and [notes on your changes](notifications.md#notes-did-it-help) |
+| **Settings** | thresholds, intervals, retention, device names, password |
+
+## Next steps
+
+After [installing](installation.md), set up [notifications](notifications.md) and give your
+devices rooms.
+
 ## Rooms
 
-Give a device a room, or a floor, with the pencil next to its name, or for all devices under
-**Settings → Device names**. The device list and the heatmap can then be filtered by room, and the
-search finds it. The networks do not know rooms, so Funkloch cannot read them from there.
+Give a device a room or floor with the pencil next to its name, or for all devices under
+**Settings → Device names**. Then filter the device list and the heatmap by room, or search for it.
+Funkloch cannot read rooms from your networks.
