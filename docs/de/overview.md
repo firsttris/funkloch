@@ -33,7 +33,7 @@ docker run --rm -p 8090:8090 -e FUNKLOCH_DEMO=1 tristanteu/funkloch
 
 ## Was du siehst { #what-it-shows }
 
-![Geräteliste in Funkloch: Zigbee- und Thread-Geräte mit Ampel, Signalbalken, 24-Stunden-Sparkline, Trend und übergeordnetem Gerät, das schlechteste zuerst](../screenshots/devices.png)
+![Geräteliste in Funkloch: Zigbee- und Thread-Geräte mit Ampel, Signalbalken, 24-Stunden-Sparkline, Trend und Parent, das schlechteste zuerst](../screenshots/devices.png)
 
 | Seite | Was du dort findest |
 |---|---|
