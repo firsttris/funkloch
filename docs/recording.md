@@ -5,10 +5,9 @@ description: >-
 
 # Recording fixtures
 
-`bun run record` listens to Zigbee2MQTT and matterjs-server and asks the OpenThread Border
-Router's REST API for everything it offers, and writes the answers to `recordings/<time>/`. The recordings become the
-fixtures the contract tests check the Zod schemas against (`tests/fixtures/`), and they decide which
-OTBR endpoints the Thread adapter uses.
+`bun run record` captures what Zigbee2MQTT, matterjs-server and the OpenThread Border Router send,
+into `recordings/<time>/`. The recordings become the fixtures in `tests/fixtures/` that the contract
+tests check the schemas against.
 
 ## Run it
 
@@ -47,10 +46,9 @@ Each variable alone records only that system. `Ctrl+C` stops early and keeps wha
   `updateDeviceCollectionTask` and a `getNetworkDiagnosticTask` per device (neighbors, child
   table, link quality, counters). `--energy-scan` adds a `getEnergyScanTask`, which makes the border
   router act as commissioner for the scan.
-- **matterjs-server:** `start_listening` (every node with its attributes, then the events),
-  `get_thread_border_routers` and, every 15 minutes, `read_attribute` of what the Matter adapter
-  reads itself: the neighbor table and transmit counters of awake Thread devices, BSSID and RSSI of
-  Wi-Fi devices. `--no-matter-reads` leaves the reads out.
+- **matterjs-server:** `start_listening`, `get_thread_border_routers` and, every 15 minutes,
+  `read_attribute` of what the Matter adapter reads (neighbor tables, transmit counters, BSSID and
+  RSSI). `--no-matter-reads` leaves the reads out.
 
 Nothing changes the configuration of either system.
 
