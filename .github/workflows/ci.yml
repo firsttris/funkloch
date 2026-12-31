@@ -51,7 +51,10 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - name: Mosquitto
-        run: docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
+        # Docker takes connections before the broker listens, and resets them: wait until it answers
+        run: |
+          docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
+          timeout 30 sh -c 'until docker exec mosquitto mosquitto_pub -t ready -m 1; do sleep 0.2; done'
       - name: Integration tests
         run: bun run test:integration
         env:
