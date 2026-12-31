@@ -2,7 +2,7 @@
 
 ## Documentation
 
-The documentation is in `docs/` (<https://firsttris.github.io/funkloch/>, built with Zensical
+The documentation is in `docs/` (<https://firsttris.github.io/funkloch/>, built by `website/`
 and published by `.github/workflows/docs.yml`). Read the pages that touch the change before
 starting: [installation](docs/installation.md) (variables, proxy, password reset),
 [zigbee2mqtt](docs/zigbee2mqtt.md), [thread](docs/thread.md) and [matter](docs/matter.md) (what each
@@ -14,8 +14,10 @@ formulas, roadmap) is the Claude Docs page "Funkloch – Implementierungsplan"
 (<https://claude.ai/code/artifact/179f31f8-d644-46ab-9c72-2a9d550dc5b5>), the mockup of every page
 is <https://claude.ai/artifact/1pij6DRM1RCDewuDfF9HMp>; ask for them when a detail is not settled
 here. Links in the README point to the GitHub Pages site, not to `docs/*.md`.
-The home page `docs/index.md` presents the product with the pictures from `docs/screenshots`
-(styles in `docs/assets/stylesheets/startseite.css`); `docs/overview.md` sums up the pages.
+The home page `docs/index.md` presents the product with the pictures from `docs/screenshots`.
+Write as much as needed and as little as possible; start page and overview exist in English and
+German (`docs/de/`), changed in the same pull request. Every change to Markdown gets the
+`docs-review` skill (`.agents/skills/`).
 
 ## Reference implementations
 
@@ -62,7 +64,7 @@ bun run test                         # unit, contract and database tests (Vitest
 bun run build
 bun run e2e                          # Playwright, demo mode; needs the build
 MQTT_TEST_URL=mqtt://localhost:1883 bun run test:integration   # with a broker at hand
-zensical build --strict              # when docs/ or mkdocs.yml changed (pip install -r requirements-docs.txt)
+cd website && bun install --frozen-lockfile && bun run build && bun run typecheck && bun run check:dist  # docs/ or website/
 ```
 
 Outside the Playwright image, point Playwright at a local Chromium with

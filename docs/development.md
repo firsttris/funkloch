@@ -1,3 +1,8 @@
+---
+description: >-
+  Work on Funkloch: run it locally, the architecture, the checks and test layers, screenshots and releases.
+---
+
 # Development
 
 Requires Bun 1.4 or newer.
@@ -14,12 +19,12 @@ With your own network: `ZIGBEE2MQTT_MQTT_URL=… OTBR_URL=… bun run dev`.
 
 Bun, TanStack Start (React, rendered by TanStack Redact) with Router, Query and Table, Zod, SQLite
 (`bun:sqlite`) with Drizzle, mqtt.js, Tailwind 4 with Radix and lucide, uPlot, Paraglide (German
-and English), Biome, Vitest, Playwright. `bun run build` bundles everything into `dist/`; `serve.ts`
-serves it with `Bun.serve`, so the image needs no `node_modules`. On SIGTERM or SIGINT it logs
-`shutting down`, closes the HTTP server, stops the adapters and jobs, writes what is still buffered
-and closes the database, then exits with 0; as PID 1 in a container it would otherwise ignore SIGTERM
-and be killed after the grace period. A cycle against the border router that is still waiting is not
-waited for.
+and English), Biome, Vitest, Playwright.
+
+`bun run build` bundles everything into `dist/`, which `serve.ts` serves with `Bun.serve`, so the
+image needs no `node_modules`. On SIGTERM or SIGINT it logs
+`shutting down`, closes the server, stops adapters and jobs,
+writes what is buffered and exits with 0.
 
 ## Architecture
 
@@ -36,12 +41,16 @@ src/routes/     the pages and /healthz, /readyz, /api/live, /api/events.csv, /ap
 src/demo/       the demo network
 ```
 
-The core knows no protocols: each adapter delivers devices, readings, availability, topologies and
-channel scans as `Observation`s. A new network is a new adapter with its own `ProtocolMeta` (labels,
-raw unit, score formula); nothing in the core changes. An adapter can deliver several protocols
-(Matter: Thread and Wi-Fi), and two adapters can describe the same devices (the OTBR and Matter
-for Thread): their device lists carry a `source` with the fields each knows best, and the ingest
-merges them field by field (`mergeDescribed` in `src/core/devices.ts`). More in [CLAUDE.md](https://github.com/firsttris/funkloch/blob/main/CLAUDE.md).
+The core knows no protocols:
+
+- Each adapter delivers devices, readings, availability, topologies and channel scans as
+  `Observation`s.
+- A new network is a new adapter with its own `ProtocolMeta` (labels, raw unit, score formula).
+- One adapter can deliver several protocols (Matter: Thread and Wi-Fi).
+- Two can describe the same devices (OTBR and Matter for Thread): their device lists carry a
+  `source`, and the ingest merges them field by field (`mergeDescribed` in `src/core/devices.ts`).
+
+The rules for code changes are in [CLAUDE.md](https://github.com/firsttris/funkloch/blob/main/CLAUDE.md).
 
 ## Checks
 
@@ -52,7 +61,7 @@ bun run test                         # unit, database, API and contract tests
 bun run build
 bun run e2e                          # Playwright against the demo and a server with login
 MQTT_TEST_URL=mqtt://localhost:1883 bun run test:integration   # needs a broker
-zensical build --strict              # when docs/ or mkdocs.yml changed (pip install -r requirements-docs.txt)
+cd website && bun install --frozen-lockfile && bun run build && bun run typecheck && bun run check:dist  # docs/ or website/
 ```
 
 | Layer | Where | What |
@@ -71,13 +80,18 @@ Recordings from real networks keep the schemas honest: see [Recording fixtures](
 
 ## Releases
 
-**Actions → Bump version → Run workflow** raises the version and pushes the tag; the tag starts
-**Release**: all checks (unless main's CI already ran them for the code: the release commit only
-raises the version), the image `tristanteu/funkloch` for amd64 and arm64 on Docker Hub, and the
-GitHub release. The image is started in CI whenever what it is built from changes; its build
-cache is the release's, so the release builds on layers that are already there. **Update screenshots** renews the pictures in `docs/screenshots` from the demo after every push
-to main that touches the app (`src/`, `public/`, the texts, the screenshot test or the packages),
-and by hand under **Actions**; the commit it makes starts no other workflow. `bun run screenshots`
-runs the demo standing still at one moment (`FUNKLOCH_DEMO_NOW`, and the browser's clock with it),
-so a picture changes only when the look does and the workflow commits nothing otherwise. The pictures
-show the English interface (the browser's locale in the `screenshots` project).
+**Actions → Bump version → Run workflow** raises the version and pushes the tag. The tag starts
+**Release**:
+
+1. all checks, unless main's CI already ran them for the code,
+2. the image `tristanteu/funkloch` for amd64 and arm64 on Docker Hub,
+3. the GitHub release.
+
+## Screenshots
+
+**Update screenshots** renews `docs/screenshots` from the demo after every push to main that touches
+the app (`src/`, `public/`, texts, screenshot test or packages), and by hand under **Actions**. Its
+commit starts no other workflow.
+
+`bun run screenshots` runs the demo standing still at one moment (`FUNKLOCH_DEMO_NOW`), so a picture
+changes only when the look does. The pictures show the English interface.
