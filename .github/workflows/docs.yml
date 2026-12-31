@@ -1,6 +1,7 @@
 # Builds docs/ with Astro Starlight (website/) and publishes it on GitHub Pages: https://firsttris.github.io/funkloch/
 # In pull requests it only builds and checks (website/scripts/check-dist.ts), so a broken link or
 # anchor shows before the merge.
+# Also after Update screenshots: it commits with the GITHUB_TOKEN, and such a push starts no workflow.
 name: Docs
 
 on:
@@ -15,6 +16,10 @@ on:
       - "docs/**"
       - "website/**"
       - ".github/workflows/docs.yml"
+  workflow_run:
+    workflows: [Update screenshots]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +32,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
